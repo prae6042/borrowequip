@@ -3,117 +3,135 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ระบบยืม-คืนอุปกรณ์วิทยาศาสตร์</title>
+<title>ห้องทดลองน้อย | ยืม-คืนอุปกรณ์วิทยาศาสตร์</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;600;700&family=Noto+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f3f6f5;--card:#fff;--ink:#1b2b30;--mute:#5d7078;--line:#d5dfdd;--brand:#0b7a75;--brand-ink:#fff;--warn:#b7791f;--bad:#b83a30;--ok:#2b7a3d;--info:#2f5fa8}
-@media(prefers-color-scheme:dark){:root{--bg:#10191b;--card:#172326;--ink:#e6f0ee;--mute:#93a8a6;--line:#2a3b3e;--brand:#3fbdb5;--brand-ink:#08201f;--warn:#e0a94a;--bad:#ef7d72;--ok:#6cc27f;--info:#7fa8e8}}
+:root{--cream:#fff8ec;--paper:#fffdf8;--card:#fff;--ink:#33405a;--mute:#74708a;--line:#f1e5cf;--brand:#25807b;--brand-d:#1b6662;
+--mint:#d6f2ea;--butter:#ffeab3;--sky:#dcebff;--pink:#ffdce4;--lav:#e7deff;--shadow:0 6px 18px rgba(120,90,40,.09)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans Thai",system-ui,sans-serif}
-header{background:var(--brand);color:var(--brand-ink);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-header h1{font-size:1.05rem;margin:0}
-header small{display:block;opacity:.85}
-main{max-width:860px;margin:0 auto;padding:12px 12px 96px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin:0 0 10px}
-.loan{border-left:6px solid var(--line)}
-.loan.pending{border-left-color:var(--warn)}.loan.approved{border-left-color:var(--info)}.loan.borrowed{border-left-color:var(--brand)}
-.loan.overdue,.loan.rejected{border-left-color:var(--bad)}.loan.returned{border-left-color:var(--ok)}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.grow{flex:1 1 160px}
+body{margin:0;color:var(--ink);font:16px/1.6 "Noto Sans Thai",system-ui,sans-serif;background:var(--cream) radial-gradient(circle at 1px 1px,#f3e4c4 1.2px,transparent 0) 0 0/22px 22px}
+h1,h2,.brand{font-family:Mali,"Noto Sans Thai",sans-serif;margin:0}
+header{background:var(--paper);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:12px}
+header .brand{font-size:1.2rem;line-height:1.2}
+header small{display:block;color:var(--mute);font-size:.82rem}
+main{max-width:920px;margin:0 auto;padding:14px 14px 110px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;margin:0 0 12px;box-shadow:var(--shadow)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.grow{flex:1 1 150px}
 input,select,textarea,button{font:inherit;color:inherit}
-input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card)}
-label{display:block;font-size:.88rem;color:var(--mute);margin:8px 0 3px}
-button{background:var(--brand);color:var(--brand-ink);border:0;border-radius:6px;padding:9px 14px;font-weight:500;cursor:pointer}
-button.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+input,select,textarea{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--paper)}
+input:focus,select:focus,textarea:focus{border-color:var(--brand);outline:none}
+label{display:block;font-size:.88rem;color:var(--mute);margin:10px 0 4px}
+button{background:var(--brand);color:#fff;border:0;border-radius:99px;padding:9px 18px;font-weight:500;cursor:pointer}
+button:hover{background:var(--brand-d)}
+button.sec{background:var(--paper);color:var(--ink);border:1.5px solid var(--line)}
+button.sec:hover{background:var(--butter)}
+button.sm{padding:3px 12px}
 button:disabled{opacity:.45;cursor:not-allowed}
-:focus-visible{outline:3px solid var(--info);outline-offset:2px}
-nav{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto}
-nav button{background:var(--card);color:var(--ink);border:1px solid var(--line);white-space:nowrap}
-nav button.on{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
-.tag{font-size:.8rem;padding:1px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
-.tag.high{color:var(--bad);border-color:var(--bad)}.tag.medium{color:var(--warn);border-color:var(--warn)}
+:focus-visible{outline:3px solid #7aa7ee;outline-offset:2px}
+nav,.cats{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto;padding:2px}
+nav button,.cats button{background:var(--paper);color:var(--ink);border:1.5px solid var(--line);white-space:nowrap;display:flex;align-items:center;gap:6px}
+nav button.on,.cats button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.cats button{padding:5px 14px 5px 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.grid .card{margin:0;display:flex;flex-direction:column;gap:6px}
+.tile{border-radius:16px;display:grid;place-items:center;height:96px}
+.c-เคมี{background:var(--mint)}.c-ฟิสิกส์{background:var(--pink)}.c-ชีววิทยา{background:var(--sky)}.c-โลกและอวกาศ{background:var(--lav)}.c-ทั่วไป{background:var(--butter)}
+.tag{font-size:.78rem;padding:1px 10px;border-radius:99px;background:var(--cream);color:var(--mute)}
+.tag.low,.tag.ok{background:var(--mint);color:#17665f}.tag.medium,.tag.wait{background:var(--butter);color:#7a5200}.tag.high{background:var(--pink);color:#a6283f}
+.chip{font-size:.82rem;padding:2px 12px;border-radius:99px;white-space:nowrap;font-weight:500}
+.st-pending{background:var(--butter);color:#7a5200}.st-approved{background:var(--sky);color:#245a9c}.st-borrowed{background:var(--mint);color:#17665f}
+.st-overdue,.st-rejected{background:var(--pink);color:#a6283f}.st-returned{background:#e1f4da;color:#2e6b2b}.st-cancelled{background:#eee;color:#666}
+.loan{display:flex;gap:12px;align-items:flex-start}
+.loan .tile{width:64px;height:64px;flex:none}
 .mute{color:var(--mute);font-size:.9rem}
-.qty{width:64px}
-#cartbar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 14px;display:flex;justify-content:space-between;align-items:center}
-#toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:6px;display:none;z-index:9;max-width:90vw}
-dialog{border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);width:min(520px,94vw);padding:16px}
-dialog::backdrop{background:rgba(0,0,0,.5)}
+.count{margin-left:auto;font-weight:600;color:var(--brand)}
+.steps{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 6px;padding:0}
+.steps li{border-top:4px solid var(--line);padding-top:4px;font-size:.82rem;line-height:1.3}
+.steps b{display:block;font-weight:500}.steps small{color:var(--mute);font-size:.74rem}
+.steps .done{border-color:var(--brand)}.steps .now{border-color:#e8b53c}.steps .bad{border-color:#d9566f}
+.qtybox{display:flex;align-items:center;gap:6px}.qtybox button{padding:2px 12px}
+.ph{margin-bottom:12px}.ph img,.shots img{width:100%;max-height:200px;object-fit:cover;border-radius:12px;margin-top:6px}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:8px}.shots div{font-size:.84rem}
+#cartbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:99px;padding:8px 8px 8px 20px;display:flex;gap:14px;align-items:center;box-shadow:0 10px 26px rgba(51,64,90,.3);z-index:5;white-space:nowrap}
+#cartbar button{background:var(--butter);color:var(--ink)}
+#toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:18px;display:none;z-index:99;max-width:90vw}
+dialog{border:0;border-radius:24px;background:var(--paper);color:var(--ink);width:min(540px,94vw);max-height:92vh;padding:20px;box-shadow:0 20px 50px rgba(51,64,90,.25)}
+dialog::backdrop{background:rgba(51,64,90,.4)}
 .hide{display:none!important}
-#login{max-width:360px;margin:12vh auto;padding:0 14px}
-@media(prefers-reduced-motion:no-preference){#toast{transition:opacity .2s}}
+#login{max-width:380px;margin:7vh auto;padding:0 14px;text-align:center}
+#login .card{padding:24px}#login h1{font-size:1.5rem;margin:6px 0 2px}#login label{text-align:left}
+.bob{display:inline-block}
+@media(prefers-reduced-motion:no-preference){.bob{animation:bob 3s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-6px)}}}
 </style>
 </head>
 <body>
-
 <div id="toast" role="status"></div>
 
-<section id="login" class="hide">
-  <div class="card">
-    <h1 style="margin-top:0">ยืม-คืนอุปกรณ์วิทยาศาสตร์</h1>
-    <label for="lu">รหัสผู้ใช้ (รหัสนักเรียน/รหัสครู)</label>
-    <input id="lu" autocomplete="username" inputmode="text">
-    <label for="lp">PIN</label>
-    <input id="lp" type="password" autocomplete="current-password" inputmode="numeric">
-    <p><button id="lgo" style="width:100%">เข้าสู่ระบบ</button></p>
-    <p class="mute">ลืม PIN ให้แจ้งครูผู้ดูแลห้องวิทยาศาสตร์</p>
-  </div>
-</section>
+<section id="login" class="hide"><div class="card">
+  <div class="bob" id="mascot"></div>
+  <h1>ห้องทดลองน้อย</h1><p class="mute" style="margin:0 0 6px">ยืม-คืนอุปกรณ์วิทยาศาสตร์</p>
+  <label for="lu">รหัสผู้ใช้ (รหัสนักเรียน/รหัสครู)</label><input id="lu" autocomplete="username">
+  <label for="lp">PIN</label><input id="lp" type="password" autocomplete="current-password" inputmode="numeric">
+  <p><button id="lgo" style="width:100%">เข้าสู่ระบบ</button></p>
+  <p class="mute" style="margin:0">ลืม PIN ให้แจ้งผู้ดูแลอุปกรณ์</p>
+</div></section>
 
 <div id="app" class="hide">
-  <header>
-    <div><h1>ระบบยืม-คืนอุปกรณ์วิทยาศาสตร์</h1><small id="who"></small></div>
-    <button class="sec" id="out" style="color:inherit;border-color:currentColor">ออกจากระบบ</button>
-  </header>
+  <header><span id="logo"></span>
+    <div class="grow"><div class="brand">ห้องทดลองน้อย</div><small id="who"></small></div>
+    <button class="sec" id="out">ออกจากระบบ</button></header>
   <main>
     <nav id="tabs">
       <button data-t="eq" class="on">เลือกอุปกรณ์</button>
       <button data-t="mine">ใบยืมของฉัน</button>
-      <button data-t="mng" class="hide">จัดการใบยืม</button>
+      <button data-t="mng" class="hide" id="mngtab"></button>
     </nav>
-
     <section id="t-eq">
-      <div class="row card">
-        <input id="q" class="grow" placeholder="ค้นหาชื่ออุปกรณ์หรือรหัส" aria-label="ค้นหา">
-        <select id="cat" class="grow" aria-label="หมวดวิชา">
-          <option value="">ทุกหมวด</option><option>ฟิสิกส์</option><option>เคมี</option><option>ชีววิทยา</option><option>โลกและอวกาศ</option><option>ทั่วไป</option>
-        </select>
-      </div>
-      <div id="eqlist"></div>
+      <div class="card"><input id="q" placeholder="ค้นหาชื่ออุปกรณ์หรือรหัส" aria-label="ค้นหาอุปกรณ์"></div>
+      <div class="cats" id="cats" role="group" aria-label="หมวดวิชา"></div>
+      <div id="eqlist" class="grid"></div>
     </section>
-
-    <section id="t-mine" class="hide"><div id="minelist"></div></section>
-
+    <section id="t-mine" class="hide">
+      <div class="card"><input id="s-mine" placeholder="ค้นหาใบยืม (เลขที่ใบยืม ชื่อการทดลอง)" aria-label="ค้นหาใบยืม"></div>
+      <div id="l-mine"></div>
+    </section>
     <section id="t-mng" class="hide">
-      <div class="card"><label for="fs" style="margin-top:0">แสดงสถานะ</label>
-        <select id="fs"><option value="">ทั้งหมด</option><option value="pending">รออนุมัติ</option><option value="approved">รอส่งมอบ</option><option value="borrowed">กำลังยืม</option><option value="overdue">เกินกำหนด</option><option value="returned">คืนแล้ว</option><option value="rejected">ไม่อนุมัติ</option></select>
-      </div>
-      <div id="mnglist"></div>
+      <div class="card row"><input id="s-mng" class="grow" placeholder="ค้นหา (เลขที่ใบยืม ชื่อผู้ยืม ชื่อการทดลอง)" aria-label="ค้นหาใบยืม">
+        <select id="fs" class="grow" aria-label="สถานะ"><option value="">ทุกสถานะ</option><option value="pending">รออนุมัติ</option><option value="approved">รอส่งมอบ</option><option value="borrowed">กำลังยืม</option><option value="overdue">เกินกำหนด</option><option value="returned">คืนแล้ว</option><option value="rejected">ไม่อนุมัติ</option></select></div>
+      <div id="l-mng"></div>
     </section>
   </main>
-  <div id="cartbar" class="hide"><span id="cartn"></span><button id="opencart">ขอยืมอุปกรณ์</button></div>
+  <div id="cartbar" class="hide"><span id="cartn"></span><button id="opencart">ดูตะกร้า / ยืม</button></div>
 </div>
 
 <dialog id="dcart">
-  <h2 style="margin-top:0">ขอยืมอุปกรณ์</h2>
-  <div id="cartitems"></div>
-  <label for="f-due">วันที่คืน</label><input id="f-due" type="date">
+  <h2>ตะกร้าอุปกรณ์</h2>
+  <div id="cartitems" style="margin-top:8px"></div>
+  <div class="row"><div class="grow"><label for="f-use">วันที่ยืม (วันที่จะใช้)</label><input id="f-use" type="date"></div>
+  <div class="grow"><label for="f-due">กำหนดคืน</label><input id="f-due" type="date"></div></div>
   <label for="f-sub">รายวิชา</label><input id="f-sub" placeholder="เช่น ว31101 ฟิสิกส์">
   <label for="f-exp">ชื่อการทดลอง/กิจกรรม</label><input id="f-exp">
   <label for="f-grp">ชื่อกลุ่ม (ถ้ามี)</label><input id="f-grp">
   <label for="f-pur">วัตถุประสงค์</label><textarea id="f-pur" rows="2"></textarea>
-  <div class="row" style="margin-top:12px;justify-content:flex-end">
-    <button class="sec" data-close>ปิด</button><button id="sendloan">ส่งคำขอยืม</button>
-  </div>
+  <p class="mute">ส่งแล้วต้องรอผู้ดูแลอุปกรณ์อนุมัติ และต้องถ่ายรูปอุปกรณ์ก่อนรับของ</p>
+  <div class="row" style="justify-content:flex-end"><button class="sec" data-close>ปิด</button><button id="sendloan">ยืมอุปกรณ์ทั้งหมดนี้</button></div>
 </dialog>
 
+<dialog id="dphoto">
+  <h2 id="ph-title"></h2><p class="mute" id="ph-help"></p>
+  <div id="ph-items"></div>
+  <div class="row" style="justify-content:flex-end"><button class="sec" data-close>ปิด</button><button id="ph-send">บันทึกรูป</button></div>
+</dialog>
+
+<dialog id="dview"><h2>รูปก่อนใช้และหลังใช้</h2><div id="vw" style="margin-top:8px"></div>
+  <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="sec" data-close>ปิด</button></div></dialog>
+
 <dialog id="dret">
-  <h2 style="margin-top:0">ตรวจสภาพตอนรับคืน</h2>
-  <div id="retitems"></div>
+  <h2>ยืนยันรับคืนอุปกรณ์</h2>
+  <div id="retitems" style="margin-top:8px"></div>
   <label for="r-note">หมายเหตุ (ใช้เมื่อพบความเสียหาย)</label><input id="r-note">
-  <div class="row" style="margin-top:12px;justify-content:flex-end">
-    <button class="sec" data-close>ปิด</button><button id="doret">ยืนยันรับคืน</button>
-  </div>
+  <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="sec" data-close>ปิด</button><button id="doret">ยืนยันรับคืน</button></div>
 </dialog>
 
 <script>
@@ -122,29 +140,42 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbyMrSmWMLPmrMSmvX3sZ6ts
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ST = {pending:'รออนุมัติ',approved:'อนุมัติแล้ว รอรับของ',rejected:'ไม่อนุมัติ',borrowed:'กำลังยืม',returned:'คืนแล้ว',overdue:'เกินกำหนดคืน',cancelled:'ยกเลิก'};
+const ST = {pending:'รอผู้ดูแลอนุมัติ',approved:'อนุมัติแล้ว รอรับของ',rejected:'ไม่อนุมัติ',borrowed:'กำลังยืม',returned:'คืนแล้ว',overdue:'เกินกำหนดคืน',cancelled:'ยกเลิก'};
 const COND = {good:'สภาพดี',minor_defect:'ชำรุดเล็กน้อย',damaged:'ชำรุด',lost:'สูญหาย'};
-const RISK = {low:'ความเสี่ยงต่ำ',medium:'ความเสี่ยงปานกลาง',high:'ความเสี่ยงสูง'};
-const S = {token:null, user:null, eq:[], cart:{}, ret:null};
+const RISK = {low:'ปลอดภัย',medium:'ระวังเล็กน้อย',high:'ต้องระวังมาก'};
+const ROLE = {student:'นักเรียน',teacher:'คุณครู',lab_staff:'ผู้ดูแลอุปกรณ์',head_dept:'หัวหน้ากลุ่มสาระ',executive:'ผู้บริหาร',admin:'ผู้ดูแลระบบ'};
+const CATS = ['ฟิสิกส์','เคมี','ชีววิทยา','โลกและอวกาศ','ทั่วไป'];
+const S = {token:null,user:null,eq:[],cart:{},cat:'',ret:null,ph:null,shots:{},L:{mine:[],mng:[]}};
 
-function store(k, v){ try{ v===undefined ? localStorage.getItem(k) : (v===null ? localStorage.removeItem(k) : localStorage.setItem(k,v)); }catch(e){} }
+// ---------- ไอคอนอุปกรณ์วิทยาศาสตร์น่ารัก ๆ (SVG วาดเอง) ----------
+const face = (x,y) => `<g stroke="none"><circle cx="${x-5}" cy="${y}" r="2" fill="#33405a"/><circle cx="${x+5}" cy="${y}" r="2" fill="#33405a"/><circle cx="${x-9}" cy="${y+3}" r="2.3" fill="#ff9fb3" opacity=".8"/><circle cx="${x+9}" cy="${y+3}" r="2.3" fill="#ff9fb3" opacity=".8"/></g><path d="M${x-2.5} ${y+3}q2.5 2.5 5 0" fill="none" stroke-width="2" stroke-linecap="round"/>`;
+const ART = {
+ 'เคมี':`<path d="M17.4 38h29.2L52 48a6 6 0 0 1-5 9H17a6 6 0 0 1-5-9z" fill="#8fdcc8" stroke="none"/><path d="M26 8h12v14l14 26a6 6 0 0 1-5 9H17a6 6 0 0 1-5-9l14-26z" fill="none"/><circle cx="24" cy="31" r="2" fill="#fff" stroke="none"/><circle cx="40" cy="27" r="1.6" fill="#fff" stroke="none"/>${face(32,47)}`,
+ 'ฟิสิกส์':`<path d="M14 14v22a18 18 0 0 0 36 0V14H38v22a6 6 0 0 1-12 0V14z" fill="#ff9fb3"/><path d="M14 14h12v9H14zM38 14h12v9H38z" fill="#fff"/>${face(32,47)}`,
+ 'ชีววิทยา':`<rect x="12" y="52" width="38" height="6" rx="3" fill="#ffe08a"/><path d="M26 52a17 17 0 0 0 4-34" fill="none" stroke-width="5"/><g transform="rotate(-18 28 22)"><rect x="22" y="6" width="12" height="30" rx="5" fill="#bcd8ff"/><circle cx="26" cy="19" r="1.6" fill="#33405a" stroke="none"/><circle cx="31" cy="19" r="1.6" fill="#33405a" stroke="none"/><path d="M26.5 23q2 2 4 0" fill="none" stroke-width="1.6" stroke-linecap="round"/></g>`,
+ 'โลกและอวกาศ':`<circle cx="32" cy="30" r="16" fill="#cdbdff"/><ellipse cx="32" cy="42" rx="27" ry="7" fill="none" transform="rotate(-12 32 42)"/><path d="M50 10l1.6 4 4 1.6-4 1.6L50 21l-1.6-3.8-4-1.6 4-1.6z" fill="#ffe08a" stroke="none"/>${face(32,28)}`,
+ 'ทั่วไป':`<path d="M20.5 30h23v16a8 8 0 0 1-8 8h-7a8 8 0 0 1-8-8z" fill="#ffe08a" stroke="none"/><path d="M15 10h34M20 10v36a8 8 0 0 0 8 8h8a8 8 0 0 0 8-8V10" fill="none" stroke-linecap="round"/>${face(32,42)}`
+};
+const icon = (cat,size=64) => `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true" fill="#fff" stroke="#33405a" stroke-width="3" stroke-linejoin="round">${ART[cat]||ART['ทั่วไป']}</svg>`;
+$('#mascot').innerHTML = icon('เคมี',96); $('#logo').innerHTML = icon('เคมี',40);
+
+function store(k,v){ try{ v===null ? localStorage.removeItem(k) : localStorage.setItem(k,v); }catch(e){} }
 function load(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
-function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.h); toast.h=setTimeout(()=>t.style.display='none',3500); }
+function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.h); toast.h=setTimeout(()=>t.style.display='none',4000); }
 const fdate = v => v ? new Date(v).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'}) : '-';
+const fday = v => v ? new Date(v).toLocaleDateString('th-TH',{dateStyle:'medium'}) : '-';
+const ymd = d => new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
 
 async function api(action, data){
   const r = await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,token:S.token,data})});
-  const j = await r.json();
+  const txt = await r.text(); let j;
+  try{ j = JSON.parse(txt); }catch(e){ throw new Error('เชื่อมต่อ API ไม่สำเร็จ ตรวจว่า API_URL เป็นลิงก์ที่ลงท้าย /exec และ Deploy แบบ Anyone'); }
   if(!j.ok){ if(j.error==='SESSION_EXPIRED'){ logout(); throw new Error('หมดเวลาเข้าสู่ระบบ กรุณาเข้าสู่ระบบใหม่'); } throw new Error(j.error); }
   return j.data;
 }
-async function run(btn, fn){
-  if(btn) btn.disabled = true;
-  try{ await fn(); }catch(e){ toast(e.message || 'เกิดข้อผิดพลาด'); }
-  if(btn) btn.disabled = false;
-}
+async function run(btn, fn){ if(btn) btn.disabled = true; try{ await fn(); }catch(e){ toast(e.message||'เกิดข้อผิดพลาด'); } if(btn) btn.disabled = false; }
 
-// ---------- เข้าสู่ระบบ ----------
+// ---------- เข้าสู่ระบบและสิทธิ์ (RBAC) ----------
 function showLogin(){ $('#app').classList.add('hide'); $('#login').classList.remove('hide'); }
 function logout(){ store('tk',null); store('us',null); S.token=null; S.user=null; showLogin(); }
 $('#out').onclick = logout;
@@ -156,112 +187,187 @@ $('#lp').onkeydown = e => { if(e.key==='Enter') $('#lgo').click(); };
 
 async function start(){
   $('#login').classList.add('hide'); $('#app').classList.remove('hide');
-  const u=S.user, roleTh={student:'นักเรียน',teacher:'ครู',lab_staff:'เจ้าหน้าที่ห้องวิทยาศาสตร์',head_dept:'หัวหน้ากลุ่มสาระ',executive:'ผู้บริหาร',admin:'ผู้ดูแลระบบ'}[u.role]||u.role;
-  $('#who').textContent = u.full_name+' ('+roleTh+')';
-  S.canView = ['teacher','lab_staff','head_dept','executive','admin'].includes(u.role);
-  S.canApprove = ['teacher','lab_staff','head_dept','admin'].includes(u.role);
-  S.isStaff = ['lab_staff','admin'].includes(u.role);
-  $('[data-t=mng]').classList.toggle('hide', !S.canView);
-  tab('eq');
-  await run(null, loadEq);
+  const u=S.user;
+  S.isStaff = ['lab_staff','admin'].includes(u.role);          // ผู้ดูแลอุปกรณ์: อนุมัติ/ส่งมอบ/รับคืน
+  S.canView = S.isStaff || ['teacher','head_dept','executive'].includes(u.role); // ครู: ติดตามอย่างเดียว
+  $('#who').textContent = u.full_name+' · '+(ROLE[u.role]||u.role);
+  $('#mngtab').textContent = S.isStaff ? 'อนุมัติและจัดการใบยืม' : 'ติดตามใบยืมทั้งหมด';
+  $('#mngtab').classList.toggle('hide', !S.canView);
+  renderCats(); tab('eq'); await run(null, loadEq);
 }
 
-// ---------- แท็บ ----------
 function tab(t){
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   ['eq','mine','mng'].forEach(x=>$('#t-'+x).classList.toggle('hide',x!==t));
-  $('#cartbar').classList.toggle('hide', t!=='eq' || !Object.keys(S.cart).length);
-  if(t==='mine') run(null,()=>loadLoans('mine'));
-  if(t==='mng') run(null,()=>loadLoans('mng'));
+  updateCartBar(t);
+  if(t==='mine'||t==='mng') run(null,()=>loadLoans(t));
 }
-$('#tabs').onclick = e => { if(e.target.dataset.t) tab(e.target.dataset.t); };
+$('#tabs').onclick = e => { const b=e.target.closest('button'); if(b) tab(b.dataset.t); };
 $('#fs').onchange = () => run(null,()=>loadLoans('mng'));
+$('#s-mine').oninput = () => showLoans('mine'); $('#s-mng').oninput = () => showLoans('mng');
 
-// ---------- อุปกรณ์ ----------
+// ---------- ค้นหาและเลือกอุปกรณ์ตามหมวดวิชา ----------
+function renderCats(){
+  $('#cats').innerHTML = `<button data-cat="" class="${S.cat?'':'on'}">ทุกหมวด</button>` +
+    CATS.map(c=>`<button data-cat="${c}" class="${S.cat===c?'on':''}">${icon(c,24)}${c}</button>`).join('');
+}
+$('#cats').onclick = e => { const b=e.target.closest('button'); if(b){ S.cat=b.dataset.cat; renderCats(); renderEq(); } };
 async function loadEq(){ S.eq = await api('listEquipment'); renderEq(); }
 function renderEq(){
-  const q=$('#q').value.trim().toLowerCase(), c=$('#cat').value;
-  const list = S.eq.filter(e=>(!c||e.category===c)&&(!q||(e.name+e.asset_id).toLowerCase().includes(q)));
+  const q=$('#q').value.trim().toLowerCase();
+  const list = S.eq.filter(e=>(!S.cat||e.category===S.cat)&&(!q||(e.name+e.asset_id).toLowerCase().includes(q)));
   $('#eqlist').innerHTML = list.length ? list.map(e=>{
     const inCart=S.cart[e.asset_id]||0, left=e.available_qty-inCart;
-    return `<div class="card row">
-      <div class="grow"><strong>${esc(e.name)}</strong>
-        <div class="mute">${esc(e.asset_id)} · ${esc(e.category)} · เหลือ ${e.available_qty}/${e.total_qty} ${esc(e.unit)}</div>
-        <div class="row"><span class="tag ${esc(e.risk_level)}">${RISK[e.risk_level]||''}</span>${e.requires_approval?'<span class="tag">ต้องขออนุมัติ</span>':''}</div></div>
-      <button ${left<1?'disabled':''} data-add="${esc(e.asset_id)}">${inCart?'เพิ่มอีก 1 ('+inCart+')':'เลือก'}</button></div>`;
+    return `<div class="card"><div class="tile c-${esc(e.category)}">${icon(e.category,72)}</div>
+      <strong>${esc(e.name)}</strong><div class="mute">${esc(e.asset_id)} · ${esc(e.category)}</div>
+      <div class="row"><span class="tag ${esc(e.risk_level)}">${RISK[e.risk_level]||''}</span><span class="count">เหลือ ${e.available_qty}/${e.total_qty} ${esc(e.unit)}</span></div>
+      <button ${left<1?'disabled':''} data-add="${esc(e.asset_id)}">${inCart?'เพิ่มอีก 1 (ในตะกร้า '+inCart+')':'ใส่ตะกร้า'}</button></div>`;
   }).join('') : '<p class="mute">ไม่พบอุปกรณ์ที่ตรงกับการค้นหา ลองเปลี่ยนคำค้นหรือเลือกทุกหมวด</p>';
   updateCartBar();
 }
-$('#q').oninput = renderEq; $('#cat').onchange = renderEq;
+$('#q').oninput = renderEq;
 $('#eqlist').onclick = e => { const id=e.target.dataset.add; if(id){ S.cart[id]=(S.cart[id]||0)+1; renderEq(); } };
-function updateCartBar(){
+function updateCartBar(t){
+  t = t || (document.querySelector('#tabs .on')||{}).dataset?.t;
   const n=Object.values(S.cart).reduce((a,b)=>a+b,0);
-  $('#cartn').textContent = 'เลือกแล้ว '+n+' ชิ้น';
-  $('#cartbar').classList.toggle('hide', !n);
+  $('#cartn').textContent = 'ในตะกร้า '+Object.keys(S.cart).length+' รายการ ('+n+' ชิ้น)';
+  $('#cartbar').classList.toggle('hide', !n || t!=='eq');
 }
 
-// ---------- ตะกร้า / ส่งคำขอ ----------
-$('#opencart').onclick = () => {
-  $('#cartitems').innerHTML = Object.keys(S.cart).map(id=>{
+// ---------- ตะกร้า: ยืมหลายชิ้นในครั้งเดียว ปรับจำนวนได้ ----------
+function renderCart(){
+  const ids=Object.keys(S.cart);
+  if(!ids.length){ $('#dcart').close(); renderEq(); return; }
+  $('#cartitems').innerHTML = ids.map(id=>{
     const e=S.eq.find(x=>x.asset_id===id);
-    return `<div class="row" style="margin-bottom:6px"><span class="grow">${esc(e.name)}</span>
-      <input class="qty" type="number" min="0" max="${e.available_qty}" value="${S.cart[id]}" data-q="${esc(id)}" aria-label="จำนวน ${esc(e.name)}"></div>`;
+    return `<div class="row" style="margin-bottom:8px"><span class="grow">${esc(e.name)}<br><span class="mute">เหลือ ${e.available_qty} ${esc(e.unit)}</span></span>
+      <span class="qtybox"><button class="sec" data-d="-1" data-id="${esc(id)}" aria-label="ลด">−</button><strong>${S.cart[id]}</strong><button class="sec" data-d="1" data-id="${esc(id)}" aria-label="เพิ่ม">+</button></span>
+      <button class="sec sm" data-d="x" data-id="${esc(id)}">เอาออก</button></div>`;
   }).join('');
-  const d=new Date(); d.setDate(d.getDate()+1); $('#f-due').value=d.toISOString().slice(0,10);
-  $('#f-due').min=new Date().toISOString().slice(0,10);
+}
+$('#cartitems').onclick = e => {
+  const id=e.target.dataset.id, d=e.target.dataset.d; if(!id) return;
+  const max=S.eq.find(x=>x.asset_id===id).available_qty;
+  if(d==='x') delete S.cart[id];
+  else { const v=S.cart[id]+Number(d); if(v<1) delete S.cart[id]; else if(v>max) return toast('มีอุปกรณ์ให้ยืมไม่เกิน '+max); else S.cart[id]=v; }
+  renderCart();
+};
+$('#opencart').onclick = () => {
+  renderCart(); const t=new Date(), n=new Date(); n.setDate(n.getDate()+1);
+  $('#f-use').min=$('#f-due').min=ymd(t); $('#f-use').value=ymd(t); $('#f-due').value=ymd(n);
   $('#dcart').showModal();
 };
-$('#cartitems').oninput = e => { const id=e.target.dataset.q; if(id){ const v=Number(e.target.value)||0; v>0 ? S.cart[id]=v : delete S.cart[id]; } };
+$('#f-use').onchange = () => { if($('#f-due').value<$('#f-use').value) $('#f-due').value=$('#f-use').value; $('#f-due').min=$('#f-use').value; };
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('#sendloan').onclick = e => run(e.target, async()=>{
   const items=Object.keys(S.cart).map(id=>({asset_id:id,qty:S.cart[id]}));
-  const r = await api('createLoan',{items,due_date:$('#f-due').value,subject:$('#f-sub').value,experiment_name:$('#f-exp').value,group_name:$('#f-grp').value,purpose:$('#f-pur').value});
-  S.cart={}; $('#dcart').close();
-  toast(r.status==='pending'?'ส่งคำขอแล้ว รอครูอนุมัติ':'ส่งคำขอแล้ว มารับอุปกรณ์ที่ห้องวิทยาศาสตร์ได้เลย');
+  await api('createLoan',{items,use_date:$('#f-use').value,due_date:$('#f-due').value,subject:$('#f-sub').value,experiment_name:$('#f-exp').value,group_name:$('#f-grp').value,purpose:$('#f-pur').value});
+  S.cart={}; $('#dcart').close(); toast('ส่งใบยืมแล้ว รอผู้ดูแลอุปกรณ์อนุมัติ');
   await loadEq(); tab('mine');
 });
 
-// ---------- ใบยืม ----------
+// ---------- ติดตามใบยืม ----------
 async function loadLoans(kind){
-  const data = kind==='mng' ? {scope:'all',status:$('#fs').value} : {scope:'mine'};
-  const list = await api('listLoans',data);
-  const box = kind==='mng' ? $('#mnglist') : $('#minelist');
-  box.innerHTML = list.length ? list.map(l=>loanCard(l,kind==='mng')).join('') : '<p class="mute">ยังไม่มีใบยืมในรายการนี้</p>';
-  box._list = list;
+  S.L[kind] = await api('listLoans', kind==='mng' ? {scope:'all',status:$('#fs').value} : {scope:'mine'});
+  showLoans(kind);
+}
+function showLoans(kind){
+  const q=$('#s-'+kind).value.trim().toLowerCase(), mng=kind==='mng';
+  const list=S.L[kind].filter(l=>!q||(l.loan_id+l.user_name+l.experiment_name+l.subject).toLowerCase().includes(q));
+  $('#l-'+kind).innerHTML = list.length ? list.map(l=>loanCard(l,mng)).join('') : '<p class="mute">ไม่พบใบยืมในรายการนี้ เลือกอุปกรณ์ที่แท็บแรกเพื่อเริ่มยืมได้เลย</p>';
+}
+function steps(l){
+  const rej=l.status==='rejected';
+  const a=[['ส่งคำขอ',l.request_date,l.user_name],[rej?'ไม่อนุมัติ':'อนุมัติ',l.approved_at,l.approver_name],['รับอุปกรณ์',l.borrow_date,l.issued_name],['คืนอุปกรณ์',l.return_date,l.received_name]];
+  let cur=true;
+  return '<ol class="steps">'+a.map((s,i)=>{
+    const done=!!s[1], cls=done?(rej&&i===1?'bad':'done'):(cur&&!rej?'now':''); if(!done) cur=false;
+    return `<li class="${cls}"><b>${s[0]}</b><small>${done?fdate(s[1])+(s[2]?'<br>'+esc(s[2]):''):'-'}</small></li>`;
+  }).join('')+'</ol>';
 }
 function loanCard(l,mng){
-  let b='';
-  if(mng){
-    if(l.status==='pending'&&S.canApprove) b=`<button data-a="ok" data-id="${l.loan_id}">อนุมัติ</button><button class="sec" data-a="no" data-id="${l.loan_id}">ไม่อนุมัติ</button>`;
-    if(l.status==='approved'&&S.isStaff) b=`<button data-a="out" data-id="${l.loan_id}">ส่งมอบอุปกรณ์</button>`;
-    if((l.status==='borrowed'||l.status==='overdue')&&S.isStaff) b=`<button data-a="ret" data-id="${l.loan_id}">รับคืน</button>`;
+  const own=l.user_id===S.user.user_id, n=l.items.length;
+  const out=l.items.filter(i=>i.photo_out).length, inn=l.items.filter(i=>i.photo_in).length;
+  const showOut=['approved','borrowed','overdue','returned'].includes(l.status), showIn=['borrowed','overdue','returned'].includes(l.status);
+  let b='', hint='';
+  if(own&&l.status==='approved'&&out<n) b+=`<button data-a="pho" data-st="out" data-id="${l.loan_id}">ถ่ายรูปก่อนใช้</button>`;
+  if(own&&['borrowed','overdue'].includes(l.status)&&inn<n) b+=`<button data-a="pho" data-st="in" data-id="${l.loan_id}">ถ่ายรูปหลังใช้</button>`;
+  if(S.isStaff&&mng){
+    if(l.status==='pending'&&(!own||S.user.role==='admin')) b+=`<button data-a="ok" data-id="${l.loan_id}">อนุมัติ</button><button class="sec" data-a="no" data-id="${l.loan_id}">ไม่อนุมัติ</button>`;
+    if(l.status==='approved'){ b+=`<button data-a="out" data-id="${l.loan_id}" ${out<n?'disabled':''}>ยืนยันส่งมอบ</button>`; if(out<n) hint='รอผู้ยืมถ่ายรูปก่อนใช้ให้ครบ จึงส่งมอบได้'; }
+    if(['borrowed','overdue'].includes(l.status)){ b+=`<button data-a="ret" data-id="${l.loan_id}" ${inn<n?'disabled':''}>ยืนยันรับคืน</button>`; if(inn<n) hint='รอผู้ยืมถ่ายรูปหลังใช้ให้ครบ จึงรับคืนได้'; }
   }
-  return `<div class="card loan ${l.status}">
-    <div class="row"><strong class="grow">${esc(l.experiment_name||l.subject||l.loan_id)}</strong><span class="tag">${ST[l.status]||l.status}</span></div>
+  if((own||S.canView)&&(out||inn)) b+=`<button class="sec" data-a="view" data-id="${l.loan_id}">ดูรูป</button>`;
+  const cat=(S.eq.find(x=>x.asset_id===(l.items[0]||{}).asset_id)||{}).category;
+  return `<div class="card loan"><div class="tile c-${esc(cat||'ทั่วไป')}">${icon(cat,44)}</div><div class="grow">
+    <div class="row"><strong class="grow">${esc(l.experiment_name||l.subject||l.loan_id)}</strong><span class="chip st-${esc(l.status)}">${ST[l.status]||l.status}</span></div>
     <div class="mute">${mng?esc(l.user_name)+' · ':''}${esc(l.class_room)} · ${esc(l.loan_id)}</div>
     <div>${l.items.map(i=>esc(i.name)+' ×'+i.qty+(i.condition_in?' ('+COND[i.condition_in]+')':'')).join('<br>')}</div>
-    <div class="mute">ขอยืม ${fdate(l.request_date)} · คืนภายใน ${fdate(l.due_date)}${l.return_date?' · คืนจริง '+fdate(l.return_date):''}</div>
+    <div class="mute">ยืมวันที่ ${fday(l.use_date)} · กำหนดคืน ${fday(l.due_date)}</div>
+    ${steps(l)}
+    <div class="row">${showOut?`<span class="tag ${out<n?'wait':'ok'}">รูปก่อนใช้ ${out}/${n}</span>`:''}${showIn?`<span class="tag ${inn<n?'wait':'ok'}">รูปหลังใช้ ${inn}/${n}</span>`:''}</div>
     ${l.reject_reason?`<div class="mute">เหตุผลที่ไม่อนุมัติ: ${esc(l.reject_reason)}</div>`:''}
-    ${b?`<div class="row" style="margin-top:8px">${b}</div>`:''}</div>`;
+    ${hint?`<div class="mute">${hint}</div>`:''}
+    ${b?`<div class="row" style="margin-top:8px">${b}</div>`:''}</div></div>`;
 }
-$('#mnglist').onclick = e => {
+const findLoan = id => [...S.L.mine,...S.L.mng].find(x=>x.loan_id===id);
+const refresh = async () => { await Promise.all([loadLoans('mine'),S.canView?loadLoans('mng'):null].filter(Boolean)); await loadEq(); };
+async function onLoan(e){
   const a=e.target.dataset.a, id=e.target.dataset.id; if(!a) return;
-  if(a==='ok') run(e.target,async()=>{ await api('approveLoan',{loan_id:id,approve:true}); toast('อนุมัติแล้ว'); await loadLoans('mng'); });
+  if(a==='ok') run(e.target,async()=>{ await api('approveLoan',{loan_id:id,approve:true}); toast('อนุมัติแล้ว'); await refresh(); });
   if(a==='no'){ const reason=prompt('เหตุผลที่ไม่อนุมัติ'); if(reason===null) return;
-    run(e.target,async()=>{ await api('approveLoan',{loan_id:id,approve:false,reason}); toast('บันทึกว่าไม่อนุมัติแล้ว'); await loadLoans('mng'); }); }
-  if(a==='out') run(e.target,async()=>{ await api('checkoutLoan',{loan_id:id}); toast('ส่งมอบอุปกรณ์แล้ว'); await loadLoans('mng'); await loadEq(); });
+    run(e.target,async()=>{ await api('approveLoan',{loan_id:id,approve:false,reason}); toast('บันทึกว่าไม่อนุมัติแล้ว'); await refresh(); }); }
+  if(a==='out') run(e.target,async()=>{ await api('checkoutLoan',{loan_id:id}); toast('ยืนยันส่งมอบอุปกรณ์แล้ว'); await refresh(); });
   if(a==='ret'){
-    S.ret=$('#mnglist')._list.find(x=>x.loan_id===id);
+    S.ret=findLoan(id);
     $('#retitems').innerHTML=S.ret.items.map(i=>`<div class="row" style="margin-bottom:6px"><span class="grow">${esc(i.name)} ×${i.qty}</span>
-      <select data-c="${esc(i.asset_id)}" aria-label="สภาพ ${esc(i.name)}">${Object.keys(COND).map(k=>`<option value="${k}">${COND[k]}</option>`).join('')}</select></div>`).join('');
+      <select style="width:auto" data-c="${esc(i.asset_id)}" aria-label="สภาพ ${esc(i.name)}">${Object.keys(COND).map(k=>`<option value="${k}">${COND[k]}</option>`).join('')}</select></div>`).join('');
     $('#r-note').value=''; $('#dret').showModal();
   }
-};
+  if(a==='pho') openPhoto(findLoan(id), e.target.dataset.st);
+  if(a==='view') openView(findLoan(id));
+}
+$('#l-mine').onclick = onLoan; $('#l-mng').onclick = onLoan;
 $('#doret').onclick = e => run(e.target, async()=>{
   const items=[...document.querySelectorAll('#retitems select')].map(s=>({asset_id:s.dataset.c,condition_in:s.value}));
   await api('returnLoan',{loan_id:S.ret.loan_id,items,note:$('#r-note').value});
-  $('#dret').close(); toast('รับคืนเรียบร้อย'); await loadLoans('mng'); await loadEq();
+  $('#dret').close(); toast('ยืนยันรับคืนเรียบร้อย'); await refresh();
 });
+
+// ---------- ถ่ายรูปก่อน/หลังใช้ ----------
+function shrink(file){ return new Promise((res,rej)=>{
+  const im=new Image(), u=URL.createObjectURL(file);
+  im.onload=()=>{ const k=Math.min(1,1000/Math.max(im.width,im.height)), c=document.createElement('canvas');
+    c.width=Math.round(im.width*k); c.height=Math.round(im.height*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg',.7)); };
+  im.onerror=()=>rej(new Error('เปิดไฟล์รูปไม่ได้ ลองถ่ายใหม่')); im.src=u; }); }
+function openPhoto(l, st){
+  S.ph={loan:l,st}; S.shots={};
+  $('#ph-title').textContent = st==='out' ? 'ถ่ายรูปอุปกรณ์ก่อนใช้' : 'ถ่ายรูปอุปกรณ์หลังใช้';
+  $('#ph-help').textContent = (st==='out' ? 'ถ่ายสภาพอุปกรณ์ก่อนเริ่มใช้งาน ' : 'ถ่ายสภาพอุปกรณ์หลังใช้เสร็จ ')+'ทุกชิ้น ห้ามถ่ายใบหน้าคน';
+  $('#ph-items').innerHTML = l.items.map(i=>`<div class="ph"><strong>${esc(i.name)} ×${i.qty}</strong>${(st==='out'?i.photo_out:i.photo_in)?' <span class="tag ok">มีรูปแล้ว</span>':''}
+    <input type="file" accept="image/*" capture="environment" data-a="${esc(i.asset_id)}" aria-label="รูป ${esc(i.name)}"><img class="hide" alt="ตัวอย่างรูป"></div>`).join('');
+  $('#dphoto').showModal();
+}
+$('#ph-items').onchange = async e => {
+  const f=e.target.files[0]; if(!f) return;
+  try{ const d=await shrink(f); S.shots[e.target.dataset.a]=d; const im=e.target.nextElementSibling; im.src=d; im.classList.remove('hide'); }catch(err){ toast(err.message); }
+};
+$('#ph-send').onclick = e => run(e.target, async()=>{
+  const photos=Object.keys(S.shots).map(a=>({asset_id:a,data:S.shots[a]}));
+  if(!photos.length) throw new Error('ยังไม่ได้เลือกรูป กดช่องเลือกไฟล์เพื่อถ่ายรูปก่อน');
+  await api('uploadPhotos',{loan_id:S.ph.loan.loan_id,stage:S.ph.st,photos});
+  $('#dphoto').close(); toast('บันทึกรูปแล้ว'); await refresh();
+});
+async function openView(l){
+  $('#vw').innerHTML='<p class="mute">กำลังโหลดรูป...</p>'; $('#dview').showModal();
+  try{
+    const html=await Promise.all(l.items.map(async i=>{
+      const get=async u=>u?'<img alt="รูปอุปกรณ์" src="'+(await api('getPhoto',{url:u})).data+'">':'<span class="mute">ยังไม่มีรูป</span>';
+      return `<div style="margin-bottom:12px"><strong>${esc(i.name)}</strong><div class="shots"><div>ก่อนใช้${await get(i.photo_out)}</div><div>หลังใช้${await get(i.photo_in)}</div></div></div>`;
+    }));
+    $('#vw').innerHTML=html.join('');
+  }catch(e){ $('#vw').innerHTML='<p class="mute">'+esc(e.message)+'</p>'; }
+}
 
 // ---------- เริ่มต้น ----------
 (function init(){
