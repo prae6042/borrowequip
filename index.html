@@ -1,376 +1,791 @@
-/**
- * ระบบยืม-คืนอุปกรณ์วิทยาศาสตร์ - Backend (Google Apps Script Web App)
- * ฐานข้อมูล: Google Sheet (ดูโครงสร้างจากชีต Users, Equipment, Loans, LoanItems, Damages, Config, AuditLog)
- * Deploy: Deploy > New deployment > Web app > Execute as: Me > Who has access: Anyone
- */
-const SHEET_ID = '1Dje-Npg9M_C1uW13q77hm0JVBmn0-n2Dp4B-eNLX6Rc';
-const TZ = 'Asia/Bangkok';
-const STAFF = ['lab_staff', 'admin'];
-// RBAC: student=นักเรียน, teacher=คุณครู, lab_staff=ผู้ดูแลอุปกรณ์ (admin=ผู้ดูแลระบบ มีสิทธิ์เท่าผู้ดูแลอุปกรณ์)
-// นักเรียน/ครู: ยืมได้, ดูใบยืมตัวเอง, ถ่ายรูปก่อน-หลังใช้ | ครู: ดูใบยืมทุกใบ (อ่านอย่างเดียว)
-// ผู้ดูแลอุปกรณ์: อนุมัติ, ยืนยันส่งมอบ, ยืนยันรับคืน
-const APPROVER = ['lab_staff', 'admin'];
-const VIEW_ALL = ['teacher', 'lab_staff', 'head_dept', 'executive', 'admin'];
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ระบบยืม-คืนอุปกรณ์วิทยาศาสตร์ | Smart Science Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FDFBF7;
+  --bg-soft:#F7F3EB;
+  --card:#FFFFFF;
+  --ink:#243338;
+  --mute:#6B7D85;
+  --line:#EAE3D5;
+  --brand:#138A7E;
+  --brand-soft:#E3F5F2;
+  --brand-ink:#FFFFFF;
+  --coral:#F26B5B;
+  --coral-soft:#FDECE9;
+  --gold:#E09F3E;
+  --gold-soft:#FDF5E6;
+  --lav:#5C7AEA;
+  --lav-soft:#EEF1FD;
+  --ok:#2E8B57;
+  --ok-soft:#E8F6EE;
+  --bad:#D64545;
+  --bad-soft:#FDECEC;
+  --shadow:0 10px 28px -8px rgba(36,51,56,.08), 0 2px 6px -1px rgba(36,51,56,.04);
+  --shadow-lg:0 20px 40px -12px rgba(19,138,126,.18);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(19,138,126,.06) 0%, transparent 28%),
+    radial-gradient(circle at 88% 18%, rgba(242,107,91,.06) 0%, transparent 25%),
+    radial-gradient(circle at 50% 90%, rgba(224,159,62,.05) 0%, transparent 35%);
+  color:var(--ink);
+  font:15.5px/1.6 "Noto Sans Thai",system-ui,sans-serif;
+  min-height:100vh;
+}
+h1,h2,h3,.brand-font{font-family:"Prompt","Noto Sans Thai",sans-serif}
 
-const ACTIONS = { login, me, listEquipment, createLoan, listLoans, approveLoan, checkoutLoan, returnLoan, uploadPhotos, getPhoto };
+/* Header */
+header{
+  background:rgba(255,255,255,.88);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);
+  padding:12px 20px;
+  position:sticky;
+  top:0;
+  z-index:20;
+}
+.head-inner{
+  max-width:960px;
+  margin:0 auto;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+}
+.logo-wrap{display:flex;align-items:center;gap:12px}
+.logo-badge{
+  width:44px;height:44px;border-radius:14px;
+  background:linear-gradient(135deg,#138A7E,#27B0A2);
+  display:grid;place-items:center;
+  box-shadow:0 6px 14px rgba(19,138,126,.25);
+  flex-shrink:0;
+}
+header h1{font-size:1.08rem;margin:0;color:var(--ink);letter-spacing:-.01em}
+header small{display:block;color:var(--mute);font-size:.84rem}
 
-// ---------- Entry points ----------
-function doGet() { return out_({ ok: true, data: 'Science Lab Loan API is running' }); }
+/* Layout */
+main{max-width:960px;margin:0 auto;padding:18px 16px 110px}
 
-function doPost(e) {
-  try {
-    const req = JSON.parse(e.postData.contents);
-    const fn = ACTIONS[req.action];
-    if (!fn) throw new Error('ไม่รู้จักคำสั่ง: ' + req.action);
-    const user = req.action === 'login' ? null : auth_(req.token);
-    return out_({ ok: true, data: fn(req.data || {}, user) });
-  } catch (err) {
-    return out_({ ok: false, error: String(err.message || err) });
+/* Hero Banner with Cartoon Kid Scientist */
+.hero{
+  background:linear-gradient(135deg,#FFFDF9 0%,#F4EFE4 100%);
+  border:1px solid var(--line);
+  border-radius:24px;
+  padding:20px 24px;
+  margin-bottom:18px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  box-shadow:var(--shadow);
+  position:relative;
+  overflow:hidden;
+}
+.hero::after{
+  content:"";position:absolute;right:-30px;bottom:-30px;
+  width:180px;height:180px;border-radius:50%;
+  background:radial-gradient(circle,rgba(19,138,126,.09),transparent 70%);
+  pointer-events:none;
+}
+.hero-text{flex:1;min-width:220px}
+.speech{
+  display:inline-flex;align-items:center;gap:6px;
+  background:#FFFFFF;border:1px solid var(--line);
+  padding:5px 12px;border-radius:99px;
+  font-size:.82rem;font-weight:600;color:var(--brand);
+  box-shadow:0 4px 10px rgba(0,0,0,.03);
+  margin-bottom:8px;
+}
+.hero h2{margin:0 0 4px;font-size:1.25rem;color:var(--ink)}
+.hero p{margin:0;color:var(--mute);font-size:.9rem}
+.hero-art{width:130px;height:115px;flex-shrink:0}
+
+/* Bubbling Animation */
+@keyframes floatBubble{
+  0%{transform:translateY(0) scale(.8);opacity:0}
+  40%{opacity:1}
+  100%{transform:translateY(-22px) scale(1.15);opacity:0}
+}
+@keyframes gentleBob{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-4px)}
+}
+.kid-bob{animation:gentleBob 3.2s ease-in-out infinite}
+.b1{animation:floatBubble 2.2s infinite ease-in}
+.b2{animation:floatBubble 2.6s .7s infinite ease-in}
+.b3{animation:floatBubble 2s 1.3s infinite ease-in}
+
+/* Cards & Rows */
+.card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:20px;
+  padding:16px 18px;
+  margin:0 0 12px;
+  box-shadow:var(--shadow);
+  transition:transform .18s ease, box-shadow .18s ease;
+}
+.eq-card:hover{transform:translateY(-2px);box-shadow:0 14px 30px -10px rgba(36,51,56,.12)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.grow{flex:1 1 200px}
+
+/* Navigation Tabs */
+.nav-wrap{
+  display:flex;justify-content:space-between;align-items:center;
+  gap:10px;flex-wrap:wrap;margin-bottom:14px;
+}
+nav{display:flex;gap:8px;overflow-x:auto;padding:2px}
+nav button{
+  background:var(--card);color:var(--mute);
+  border:1px solid var(--line);
+  border-radius:99px;padding:9px 18px;
+  font-weight:600;white-space:nowrap;
+  box-shadow:0 2px 6px rgba(0,0,0,.02);
+}
+nav button.on{
+  background:var(--brand);color:var(--brand-ink);
+  border-color:var(--brand);
+  box-shadow:0 6px 16px rgba(19,138,126,.25);
+}
+
+/* Lab Staff Create Button */
+.btn-create{
+  background:linear-gradient(135deg,#F26B5B,#F58A6E);
+  color:#FFF;border:0;border-radius:99px;
+  padding:10px 18px;font-weight:600;
+  display:inline-flex;align-items:center;gap:7px;
+  box-shadow:0 8px 18px rgba(242,107,91,.28);
+}
+.btn-create:hover{filter:brightness(1.04);transform:translateY(-1px)}
+
+/* Category Chips */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;margin-bottom:4px}
+.chip{
+  background:var(--card);color:var(--ink);
+  border:1px solid var(--line);border-radius:99px;
+  padding:6px 14px;font-size:.86rem;font-weight:500;
+  cursor:pointer;white-space:nowrap;transition:.15s;
+}
+.chip.active{background:var(--brand-soft);color:var(--brand);border-color:var(--brand);font-weight:600}
+
+/* Form Elements */
+input,select,textarea,button{font:inherit;color:inherit}
+input,select,textarea{
+  width:100%;padding:10px 14px;
+  border:1.5px solid var(--line);border-radius:14px;
+  background:#FFFDF9;transition:border-color .15s, box-shadow .15s;
+}
+input:focus,select:focus,textarea:focus{
+  outline:none;border-color:var(--brand);
+  box-shadow:0 0 0 3px rgba(19,138,126,.14);background:#FFF;
+}
+label{display:block;font-size:.88rem;font-weight:600;color:var(--ink);margin:10px 0 4px}
+button{
+  background:var(--brand);color:var(--brand-ink);
+  border:0;border-radius:14px;padding:10px 16px;
+  font-weight:600;cursor:pointer;transition:transform .12s, opacity .15s, filter .15s;
+}
+button:active{transform:scale(.97)}
+button.sec{background:#FFFDF9;color:var(--ink);border:1.5px solid var(--line)}
+button.sec:hover{background:var(--bg-soft)}
+button:disabled{opacity:.42;cursor:not-allowed;transform:none}
+
+/* Equipment Icon & Stock Bar */
+.eq-icon{
+  width:52px;height:52px;border-radius:16px;
+  display:grid;place-items:center;flex-shrink:0;
+  font-size:1.4rem;
+}
+.cat-chem{background:#E3F5F2;color:#138A7E}
+.cat-phys{background:#EEF1FD;color:#5C7AEA}
+.cat-bio{background:#E8F6EE;color:#2E8B57}
+.cat-astro{background:#FDF5E6;color:#D48817}
+.cat-gen{background:#FDECE9;color:#F26B5B}
+
+.stock-bar{
+  height:6px;background:var(--bg-soft);border-radius:99px;
+  overflow:hidden;margin:8px 0 6px;max-width:220px;
+}
+.stock-fill{height:100%;border-radius:99px;background:var(--brand);transition:width .3s}
+.stock-fill.low{background:var(--gold)}
+.stock-fill.empty{background:var(--bad)}
+
+/* Tags & Loan Borders */
+.tag{
+  font-size:.78rem;font-weight:600;padding:3px 10px;
+  border-radius:99px;background:var(--bg-soft);color:var(--mute);
+  display:inline-flex;align-items:center;gap:4px;
+}
+.tag.high{background:var(--bad-soft);color:var(--bad)}
+.tag.medium{background:var(--gold-soft);color:#B57614}
+.tag.low{background:var(--ok-soft);color:var(--ok)}
+.tag.req{background:var(--lav-soft);color:var(--lav)}
+
+.loan{border-left:6px solid var(--line)}
+.loan.pending{border-left-color:var(--gold)}
+.loan.approved{border-left-color:var(--lav)}
+.loan.borrowed{border-left-color:var(--brand)}
+.loan.overdue,.loan.rejected{border-left-color:var(--bad)}
+.loan.returned{border-left-color:var(--ok)}
+
+.mute{color:var(--mute);font-size:.88rem}
+.qty{width:72px;text-align:center}
+
+/* Floating Pill Cart Bar */
+#cartbar{
+  position:fixed;left:50%;bottom:18px;transform:translateX(-50%);
+  width:min(540px,92vw);
+  background:rgba(36,51,56,.95);backdrop-filter:blur(10px);
+  color:#FFF;border-radius:99px;
+  padding:10px 12px 10px 22px;
+  display:flex;justify-content:space-between;align-items:center;
+  box-shadow:0 16px 36px rgba(36,51,56,.28);
+  z-index:30;
+}
+#cartbar button{border-radius:99px;background:var(--coral);color:#FFF;padding:9px 20px}
+
+/* Toast */
+#toast{
+  position:fixed;left:50%;top:18px;transform:translateX(-50%);
+  background:var(--ink);color:#FFF;
+  padding:11px 20px;border-radius:99px;font-weight:500;
+  display:none;z-index:50;max-width:90vw;
+  box-shadow:0 12px 28px rgba(0,0,0,.2);
+}
+
+/* Dialog Modal */
+dialog{
+  border:1px solid var(--line);border-radius:24px;
+  background:var(--card);color:var(--ink);
+  width:min(500px,94vw);padding:22px 24px;
+  box-shadow:0 24px 48px rgba(36,51,56,.18);
+}
+dialog::backdrop{background:rgba(36,51,56,.45);backdrop-filter:blur(4px)}
+.modal-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.modal-head h2{margin:0;font-size:1.18rem}
+
+/* Login Screen */
+#login{max-width:410px;margin:7vh auto;padding:0 16px}
+.login-card{
+  background:var(--card);border:1px solid var(--line);
+  border-radius:28px;padding:28px 26px;
+  box-shadow:var(--shadow-lg);text-align:center;
+}
+.login-card form,.login-fields{text-align:left}
+
+.hide{display:none!important}
+@media(max-width:600px){
+  .hero{flex-direction:column-reverse;text-align:center;padding:18px}
+  .stock-bar{max-width:100%}
+}
+</style>
+</head>
+<body>
+
+<div id="toast" role="status"></div>
+
+<!-- ==================== หน้าเข้าสู่ระบบ ==================== -->
+<section id="login" class="hide">
+  <div class="login-card">
+    <!-- การ์ตูนเด็กทดลองวิทยาศาสตร์ -->
+    <svg width="116" height="106" viewBox="0 0 140 130" fill="none" aria-hidden="true" class="kid-bob">
+      <circle cx="70" cy="68" r="54" fill="#F4EFE4"/>
+      <circle cx="32" cy="40" r="6" fill="#E3F5F2"/>
+      <circle cx="112" cy="48" r="5" fill="#FDECE9"/>
+      <!-- ชุดกาวน์ -->
+      <path d="M40 116C40 97 53 86 70 86C87 86 100 97 100 116H40Z" fill="#FFFFFF" stroke="#243338" stroke-width="2.5"/>
+      <path d="M63 86L70 102L77 86" fill="#E3F5F2" stroke="#243338" stroke-width="2"/>
+      <!-- ใบหน้าและผม -->
+      <circle cx="70" cy="58" r="24" fill="#FFE3CC" stroke="#243338" stroke-width="2.5"/>
+      <path d="M46 54C46 37 57 28 71 28C85 28 94 38 94 54C88 46 80 43 70 43C60 43 52 46 46 54Z" fill="#2D3E45"/>
+      <!-- แว่นตานิรภัย -->
+      <rect x="49" y="50" width="18" height="13" rx="5" fill="#E3F5F2" fill-opacity=".85" stroke="#138A7E" stroke-width="2.5"/>
+      <rect x="73" y="50" width="18" height="13" rx="5" fill="#E3F5F2" fill-opacity=".85" stroke="#138A7E" stroke-width="2.5"/>
+      <line x1="67" y1="56" x2="73" y2="56" stroke="#138A7E" stroke-width="2.5"/>
+      <circle cx="58" cy="56.5" r="2.2" fill="#243338"/>
+      <circle cx="82" cy="56.5" r="2.2" fill="#243338"/>
+      <path d="M64 69C66.5 72 73.5 72 76 69" stroke="#243338" stroke-width="2.3" stroke-linecap="round"/>
+      <!-- ขวดรูปชมพู่มีฟองปุดๆ -->
+      <path d="M102 88L95 106C94 109 96 112 99 112H115C118 112 120 109 119 106L112 88V80H102V88Z" fill="#FFFFFF" stroke="#243338" stroke-width="2.2"/>
+      <path d="M97 103L95.5 107C95 109 96.5 111 98.5 111H115.5C117.5 111 119 109 118.5 107L117 103H97Z" fill="#27B0A2"/>
+      <circle cx="105" cy="73" r="3" fill="#27B0A2" class="b1"/>
+      <circle cx="111" cy="68" r="2.5" fill="#F26B5B" class="b2"/>
+    </svg>
+
+    <h1 style="margin:6px 0 2px;font-size:1.35rem">Smart Science Lab</h1>
+    <p class="mute" style="margin:0 0 18px">ระบบยืม-คืนอุปกรณ์วิทยาศาสตร์</p>
+
+    <div class="login-fields">
+      <label for="lu">รหัสผู้ใช้ (รหัสนักเรียน / รหัสครู / เจ้าหน้าที่)</label>
+      <input id="lu" placeholder="เช่น S001, T001, L001" autocomplete="username" inputmode="text">
+      <label for="lp">รหัส PIN</label>
+      <input id="lp" type="password" placeholder="••••" autocomplete="current-password" inputmode="numeric">
+      <p style="margin-top:18px"><button id="lgo" style="width:100%;padding:12px">เข้าสู่ระบบ</button></p>
+    </div>
+    <p class="mute" style="margin-bottom:0;font-size:.82rem">ลืม PIN กรุณาติดต่อครูหรือเจ้าหน้าที่ห้องปฏิบัติการวิทยาศาสตร์</p>
+  </div>
+</section>
+
+<!-- ==================== หน้าใช้งานหลัก ==================== -->
+<div id="app" class="hide">
+  <header>
+    <div class="head-inner">
+      <div class="logo-wrap">
+        <div class="logo-badge" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 3h6"/><path d="M10 3v6.5L5.5 18a2 2 0 0 0 1.7 3h9.6a2 2 0 0 0 1.7-3L14 9.5V3"/>
+            <path d="M7.5 14h9"/>
+          </svg>
+        </div>
+        <div>
+          <h1>ห้องปฏิบัติการวิทยาศาสตร์</h1>
+          <small id="who"></small>
+        </div>
+      </div>
+      <button class="sec" id="out">ออกจากระบบ</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Banner มาสคอตน้องวิทย์ -->
+    <section class="hero">
+      <div class="hero-text">
+        <div class="speech">✨ น้องวิทย์พร้อมช่วยดูแลอุปกรณ์แล็บ!</div>
+        <h2>สวัสดี! วันนี้จะทำการทดลองเรื่องอะไรดี?</h2>
+        <p id="hero-sub">เลือกอุปกรณ์วิทยาศาสตร์ที่ต้องการ แล้วกดส่งคำขอยืมได้ทันที</p>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <svg viewBox="0 0 150 130" fill="none" class="kid-bob">
+          <circle cx="78" cy="66" r="52" fill="#E3F5F2"/>
+          <path d="M46 118C46 98 60 88 78 88C96 88 110 98 110 118H46Z" fill="#FFFFFF" stroke="#243338" stroke-width="2.4"/>
+          <circle cx="78" cy="58" r="24" fill="#FFE3CC" stroke="#243338" stroke-width="2.4"/>
+          <path d="M54 53C54 36 65 27 79 27C93 27 102 37 102 53C96 45 88 42 78 42C68 42 60 45 54 53Z" fill="#2D3E45"/>
+          <rect x="57" y="49" width="18" height="13" rx="5" fill="#FFF" stroke="#138A7E" stroke-width="2.4"/>
+          <rect x="81" y="49" width="18" height="13" rx="5" fill="#FFF" stroke="#138A7E" stroke-width="2.4"/>
+          <line x1="75" y1="55" x2="81" y2="55" stroke="#138A7E" stroke-width="2.4"/>
+          <circle cx="66" cy="55.5" r="2.2" fill="#243338"/>
+          <circle cx="90" cy="55.5" r="2.2" fill="#243338"/>
+          <path d="M72 69C75 72 81 72 84 69" stroke="#243338" stroke-width="2.2" stroke-linecap="round"/>
+          <!-- บีกเกอร์ทดลอง -->
+          <rect x="18" y="76" width="24" height="32" rx="4" fill="#FFFFFF" stroke="#243338" stroke-width="2.2"/>
+          <rect x="20" y="90" width="20" height="16" rx="2" fill="#F26B5B"/>
+          <circle cx="27" cy="68" r="3.5" fill="#F26B5B" class="b1"/>
+          <circle cx="35" cy="62" r="2.5" fill="#E09F3E" class="b2"/>
+          <circle cx="24" cy="58" r="2" fill="#138A7E" class="b3"/>
+        </svg>
+      </div>
+    </section>
+
+    <!-- แถบเมนูแท็บ + ปุ่มเพิ่มอุปกรณ์ใหม่สำหรับเจ้าหน้าที่ Lab -->
+    <div class="nav-wrap">
+      <nav id="tabs">
+        <button data-t="eq" class="on">🔬 เลือกอุปกรณ์</button>
+        <button data-t="mine">📋 ใบยืมของฉัน</button>
+        <button data-t="mng" class="hide">⚙️ จัดการใบยืม</button>
+      </nav>
+
+      <!-- ปุ่มนี้แสดงเฉพาะ เจ้าหน้าที่ห้อง Lab (lab_staff) และ Admin -->
+      <button id="btn-new-eq" class="btn-create hide">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        เพิ่มอุปกรณ์ใหม่
+      </button>
+    </div>
+
+    <!-- ==================== แท็บ 1: เลือกอุปกรณ์ ==================== -->
+    <section id="t-eq">
+      <div class="card" style="padding:14px 16px">
+        <div class="row">
+          <input id="q" class="grow" placeholder="🔍 ค้นหาชื่ออุปกรณ์ หรือ รหัส (เช่น บีกเกอร์, CHM-001)..." aria-label="ค้นหา">
+          <select id="cat" style="max-width:200px" aria-label="หมวดวิชา">
+            <option value="">ทุกหมวดวิชา</option>
+            <option>ฟิสิกส์</option>
+            <option>เคมี</option>
+            <option>ชีววิทยา</option>
+            <option>โลกและอวกาศ</option>
+            <option>ทั่วไป</option>
+          </select>
+        </div>
+        <div class="chips" id="chips">
+          <span class="chip active" data-c="">✨ ทั้งหมด</span>
+          <span class="chip" data-c="เคมี">🧪 เคมี</span>
+          <span class="chip" data-c="ฟิสิกส์">⚡ ฟิสิกส์</span>
+          <span class="chip" data-c="ชีววิทยา">🔬 ชีววิทยา</span>
+          <span class="chip" data-c="โลกและอวกาศ">🔭 โลกและอวกาศ</span>
+          <span class="chip" data-c="ทั่วไป">🥽 ทั่วไป</span>
+        </div>
+      </div>
+      <div id="eqlist"></div>
+    </section>
+
+    <!-- ==================== แท็บ 2: ใบยืมของฉัน ==================== -->
+    <section id="t-mine" class="hide"><div id="minelist"></div></section>
+
+    <!-- ==================== แท็บ 3: จัดการใบยืม (ครู / เจ้าหน้าที่) ==================== -->
+    <section id="t-mng" class="hide">
+      <div class="card row">
+        <strong style="white-space:nowrap">กรองตามสถานะ:</strong>
+        <select id="fs" class="grow">
+          <option value="">ทั้งหมด</option>
+          <option value="pending">⏳ รออนุมัติ</option>
+          <option value="approved">📦 อนุมัติแล้ว รอส่งมอบ</option>
+          <option value="borrowed">🔬 กำลังยืม</option>
+          <option value="overdue">⚠️ เกินกำหนดคืน</option>
+          <option value="returned">✅ คืนแล้ว</option>
+          <option value="rejected">❌ ไม่อนุมัติ</option>
+        </select>
+      </div>
+      <div id="mnglist"></div>
+    </section>
+  </main>
+
+  <!-- แถบตะกร้าลอย -->
+  <div id="cartbar" class="hide">
+    <span id="cartn" style="font-weight:600"></span>
+    <button id="opencart">ขอยืมอุปกรณ์ →</button>
+  </div>
+</div>
+
+<!-- ==================== Modal 1: ตะกร้าขอยืมอุปกรณ์ ==================== -->
+<dialog id="dcart">
+  <div class="modal-head">
+    <span style="font-size:1.5rem">🧪</span>
+    <h2>สรุปรายการขอยืมอุปกรณ์</h2>
+  </div>
+  <div id="cartitems" style="background:var(--bg-soft);padding:12px;border-radius:16px;margin-bottom:8px"></div>
+  <label for="f-due">วันที่กำหนดคืน *</label>
+  <input id="f-due" type="date">
+  <label for="f-sub">รายวิชา</label>
+  <input id="f-sub" placeholder="เช่น ว31101 เคมีพื้นฐาน">
+  <label for="f-exp">ชื่อการทดลอง / กิจกรรม</label>
+  <input id="f-exp" placeholder="เช่น การไทเทรตกรด-เบส">
+  <label for="f-grp">ชื่อกลุ่ม (ถ้ามี)</label>
+  <input id="f-grp" placeholder="เช่น กลุ่มที่ 3">
+  <label for="f-pur">วัตถุประสงค์การใช้งาน</label>
+  <textarea id="f-pur" rows="2" placeholder="ระบุรายละเอียดเพิ่มเติม..."></textarea>
+  <div class="row" style="margin-top:16px;justify-content:flex-end">
+    <button class="sec" data-close>ปิดหน้าต่าง</button>
+    <button id="sendloan">ส่งคำขอยืมอุปกรณ์</button>
+  </div>
+</dialog>
+
+<!-- ==================== Modal 2: ตรวจสภาพตอนรับคืน ==================== -->
+<dialog id="dret">
+  <div class="modal-head">
+    <span style="font-size:1.5rem">📋</span>
+    <h2>ตรวจสภาพอุปกรณ์ตอนรับคืน</h2>
+  </div>
+  <div id="retitems" style="background:var(--bg-soft);padding:12px;border-radius:16px;margin-bottom:8px"></div>
+  <label for="r-note">หมายเหตุ (ระบุเมื่อพบการชำรุดหรือสูญหาย)</label>
+  <input id="r-note" placeholder="เช่น สภาพสมบูรณ์ครบถ้วน">
+  <div class="row" style="margin-top:16px;justify-content:flex-end">
+    <button class="sec" data-close>ปิดหน้าต่าง</button>
+    <button id="doret">ยืนยันการรับคืน</button>
+  </div>
+</dialog>
+
+<!-- ==================== Modal 3: เพิ่มอุปกรณ์ชิ้นใหม่ (เฉพาะเจ้าหน้าที่ Lab) ==================== -->
+<dialog id="deq">
+  <div class="modal-head">
+    <span style="font-size:1.5rem">✨</span>
+    <h2>เพิ่มอุปกรณ์วิทยาศาสตร์ชิ้นใหม่</h2>
+  </div>
+  <p class="mute" style="margin-top:0">กรอกข้อมูลเครื่องมือหรืออุปกรณ์ใหม่เพื่ออัปเดตเข้าสู่คลังห้องแล็บ</p>
+
+  <div class="row">
+    <div class="grow">
+      <label for="eq-id">รหัสอุปกรณ์ (Asset ID) *</label>
+      <input id="eq-id" placeholder="เช่น CHM-004">
+    </div>
+    <div class="grow">
+      <label for="eq-cat">หมวดวิชา *</label>
+      <select id="eq-cat">
+        <option value="เคมี">🧪 เคมี</option>
+        <option value="ฟิสิกส์">⚡ ฟิสิกส์</option>
+        <option value="ชีววิทยา">🔬 ชีววิทยา</option>
+        <option value="โลกและอวกาศ">🔭 โลกและอวกาศ</option>
+        <option value="ทั่วไป">🥽 ทั่วไป</option>
+      </select>
+    </div>
+  </div>
+
+  <label for="eq-name">ชื่ออุปกรณ์วิทยาศาสตร์ *</label>
+  <input id="eq-name" placeholder="เช่น กระบอกตวงแก้ว (Graduated Cylinder) 100 ml">
+
+  <div class="row">
+    <div class="grow">
+      <label for="eq-qty">จำนวนรับเข้าคลัง *</label>
+      <input id="eq-qty" type="number" min="1" value="1">
+    </div>
+    <div class="grow">
+      <label for="eq-unit">หน่วยนับ *</label>
+      <input id="eq-unit" placeholder="เช่น ใบ, ชิ้น, เครื่อง, ชุด" value="ชิ้น">
+    </div>
+  </div>
+
+  <label for="eq-risk">ระดับความเสี่ยง / ความระมัดระวัง</label>
+  <select id="eq-risk">
+    <option value="low">🟢 ความเสี่ยงต่ำ (ใช้งานทั่วไป)</option>
+    <option value="medium">🟡 ความเสี่ยงปานกลาง (เครื่องแก้ว / อุปกรณ์วัด)</option>
+    <option value="high">🔴 ความเสี่ยงสูง (เครื่องมือราคาสูง / สารเคมี / ความร้อน)</option>
+  </select>
+
+  <label style="display:flex;align-items:center;gap:10px;margin-top:14px;cursor:pointer;background:var(--bg-soft);padding:10px 14px;border-radius:12px">
+    <input id="eq-app" type="checkbox" style="width:18px;height:18px;accent-color:var(--brand)">
+    <span>ต้องได้รับการอนุมัติจากครูหรือเจ้าหน้าที่ก่อนยืม</span>
+  </label>
+
+  <div class="row" style="margin-top:18px;justify-content:flex-end">
+    <button class="sec" data-close>ยกเลิก</button>
+    <button id="saveeq" class="btn-create">บันทึกอุปกรณ์เข้าคลัง</button>
+  </div>
+</dialog>
+
+<script>
+// ⚠️ วาง URL ของ Web App (ลงท้ายด้วย /exec) ที่ได้จากการ Deploy Apps Script ตรงนี้
+const API_URL = 'https://script.google.com/macros/s/AKfycbwrcvdFDQZjd6mtvYh4yBRVeTDkkxm0Wvcw3QiOuhkT7qA51cU0pxBHMSwYJ4p_gjch/exec';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ST = {
+  pending:'⏳ รออนุมัติ',
+  approved:'📦 อนุมัติแล้ว รอรับของ',
+  rejected:'❌ ไม่อนุมัติ',
+  borrowed:'🔬 กำลังยืม',
+  returned:'✅ คืนแล้ว',
+  overdue:'⚠️ เกินกำหนดคืน',
+  cancelled:'ยกเลิก'
+};
+const COND = {good:'สภาพดี',minor_defect:'ชำรุดเล็กน้อย',damaged:'ชำรุด',lost:'สูญหาย'};
+const RISK = {low:'ความเสี่ยงต่ำ',medium:'ความเสี่ยงปานกลาง',high:'ความเสี่ยงสูง'};
+const CAT_META = {
+  'เคมี':{icon:'🧪',cls:'cat-chem'},
+  'ฟิสิกส์':{icon:'⚡',cls:'cat-phys'},
+  'ชีววิทยา':{icon:'🔬',cls:'cat-bio'},
+  'โลกและอวกาศ':{icon:'🔭',cls:'cat-astro'},
+  'ทั่วไป':{icon:'🥽',cls:'cat-gen'}
+};
+const S = {token:null, user:null, eq:[], cart:{}, ret:null};
+
+function store(k, v){ try{ v===undefined ? localStorage.getItem(k) : (v===null ? localStorage.removeItem(k) : localStorage.setItem(k,v)); }catch(e){} }
+function load(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.h); toast.h=setTimeout(()=>t.style.display='none',3600); }
+const fdate = v => v ? new Date(v).toLocaleDateString('th-TH',{dateStyle:'medium'}) : '-';
+
+async function api(action, data){
+  const r = await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,token:S.token,data})});
+  const j = await r.json();
+  if(!j.ok){
+    if(j.error==='SESSION_EXPIRED'){ logout(); throw new Error('หมดเวลาเข้าสู่ระบบ กรุณาเข้าสู่ระบบใหม่'); }
+    throw new Error(j.error);
   }
+  return j.data;
+}
+async function run(btn, fn){
+  if(btn) btn.disabled = true;
+  try{ await fn(); }catch(e){ toast(e.message || 'เกิดข้อผิดพลาด'); }
+  if(btn) btn.disabled = false;
 }
 
-function out_(obj) {
-  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
-}
+// ---------- เข้าสู่ระบบ ----------
+function showLogin(){ $('#app').classList.add('hide'); $('#login').classList.remove('hide'); }
+function logout(){ store('tk',null); store('us',null); S.token=null; S.user=null; showLogin(); }
+$('#out').onclick = logout;
+$('#lgo').onclick = e => run(e.target, async()=>{
+  const r = await api('login',{user_id:$('#lu').value, pin:$('#lp').value});
+  S.token=r.token; S.user=r.user; store('tk',r.token); store('us',JSON.stringify(r.user)); $('#lp').value=''; start();
+});
+$('#lp').onkeydown = e => { if(e.key==='Enter') $('#lgo').click(); };
 
-// ---------- Sheet helpers ----------
-function sheet_(name) {
-  const sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName(name);
-  if (!sh) throw new Error('ไม่พบชีต ' + name);
-  return sh;
-}
-function tbl_(name) {
-  const v = sheet_(name).getDataRange().getValues();
-  const h = v.shift();
-  return v.map(function (r, i) {
-    const o = { _row: i + 2 };
-    h.forEach(function (k, j) { o[k] = r[j]; });
-    return o;
-  }).filter(function (o) { return o[h[0]] !== ''; });
-}
-function headers_(sh) { return sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0]; }
-function add_(name, obj) {
-  const sh = sheet_(name);
-  sh.appendRow(headers_(sh).map(function (k) { return obj[k] === undefined ? '' : obj[k]; }));
-}
-function set_(name, row, obj) {
-  const sh = sheet_(name), h = headers_(sh);
-  Object.keys(obj).forEach(function (k) {
-    const c = h.indexOf(k);
-    if (c >= 0) sh.getRange(row, c + 1).setValue(obj[k]);
-  });
-}
-function uid_(p) {
-  return p + '-' + Utilities.formatDate(new Date(), TZ, 'yyMMdd-HHmmss') + '-' + Math.floor(Math.random() * 900 + 100);
-}
-function isTrue_(v) { return String(v).toUpperCase() === 'TRUE'; }
-function cfg_() {
-  const o = {};
-  tbl_('Config').forEach(function (r) { o[r.key] = r.value; });
-  return o;
-}
-function log_(u, action, target, detail) {
-  add_('AuditLog', { timestamp: new Date(), user_id: u ? u.user_id : '', action: action, target: target || '', detail: detail ? JSON.stringify(detail) : '' });
-}
-function need_(u, roles) {
-  if (roles.indexOf(u.role) < 0) throw new Error('คุณไม่มีสิทธิ์ทำรายการนี้');
-}
+async function start(){
+  $('#login').classList.add('hide'); $('#app').classList.remove('hide');
+  const u=S.user, roleTh={student:'นักเรียน',teacher:'ครู',lab_staff:'เจ้าหน้าที่ห้องวิทยาศาสตร์',head_dept:'หัวหน้ากลุ่มสาระ',executive:'ผู้บริหาร',admin:'ผู้ดูแลระบบ'}[u.role]||u.role;
+  $('#who').textContent = u.full_name+' ('+roleTh+')';
+  S.canView = ['teacher','lab_staff','head_dept','executive','admin'].includes(u.role);
+  S.canApprove = ['teacher','lab_staff','head_dept','admin'].includes(u.role);
+  S.isStaff = ['lab_staff','admin'].includes(u.role);
 
-// ---------- Auth ----------
-function salt_() {
-  const p = PropertiesService.getScriptProperties();
-  let s = p.getProperty('SALT');
-  if (!s) { s = Utilities.getUuid(); p.setProperty('SALT', s); }
-  return s;
-}
-function hash_(pin) {
-  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt_() + ':' + pin)
-    .map(function (b) { return ('0' + (b & 0xff).toString(16)).slice(-2); }).join('');
-}
-function safeUser_(u) {
-  return { user_id: u.user_id, full_name: u.full_name, role: u.role, class_room: u.class_room };
-}
-function login(d) {
-  const id = String(d.user_id || '').trim(), pin = String(d.pin || '');
-  const cache = CacheService.getScriptCache(), fk = 'FAIL:' + id;
-  const fails = Number(cache.get(fk) || 0);
-  if (fails >= 5) throw new Error('ใส่รหัสผิดหลายครั้ง กรุณารอ 10 นาทีแล้วลองใหม่');
-  const u = tbl_('Users').filter(function (x) { return String(x.user_id) === id; })[0];
-  if (!u || u.status !== 'active' || !u.pin_hash || u.pin_hash !== hash_(pin)) {
-    cache.put(fk, fails + 1, 600);
-    throw new Error('รหัสผู้ใช้หรือ PIN ไม่ถูกต้อง');
+  $('[data-t=mng]').classList.toggle('hide', !S.canView);
+  // แสดงปุ่ม "+ เพิ่มอุปกรณ์ใหม่" เฉพาะเจ้าหน้าที่ห้อง Lab และ Admin
+  $('#btn-new-eq').classList.toggle('hide', !S.isStaff);
+  if(S.isStaff){
+    $('#hero-sub').textContent = 'คุณอยู่ในสิทธิ์เจ้าหน้าที่ห้อง Lab สามารถเพิ่มอุปกรณ์ใหม่และจัดการรับ-ส่งคืนได้ทันที';
   }
-  const token = Utilities.getUuid();
-  cache.put('TOKEN:' + token, id, 21600); // 6 ชั่วโมง
-  log_(u, 'login', id);
-  return { token: token, user: safeUser_(u) };
-}
-function auth_(token) {
-  const id = token && CacheService.getScriptCache().get('TOKEN:' + token);
-  if (!id) throw new Error('SESSION_EXPIRED');
-  const u = tbl_('Users').filter(function (x) { return String(x.user_id) === id; })[0];
-  if (!u || u.status !== 'active') throw new Error('SESSION_EXPIRED');
-  return u;
-}
-function me(d, u) { return { user: safeUser_(u) }; }
 
-// ---------- Equipment ----------
-function listEquipment() {
-  return tbl_('Equipment').filter(function (e) { return e.status !== 'disposed'; }).map(function (e) {
-    return {
-      asset_id: e.asset_id, name: e.name, category: e.category, type: e.type, location_id: e.location_id,
-      total_qty: Number(e.total_qty), available_qty: Number(e.available_qty), unit: e.unit,
-      risk_level: e.risk_level, requires_approval: isTrue_(e.requires_approval), status: e.status
-    };
-  });
+  tab('eq');
+  await run(null, loadEq);
 }
 
-// ---------- Loans ----------
-function createLoan(d, u) {
-  if (!d.items || !d.items.length) throw new Error('ยังไม่ได้เลือกอุปกรณ์');
-  if (!d.use_date || !d.due_date) throw new Error('กรุณาระบุวันที่ยืมและวันที่คืน');
-  const use = new Date(d.use_date + 'T00:00:00+07:00');
-  const due = new Date(d.due_date + 'T23:59:00+07:00');
-  const today = new Date(Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd') + 'T00:00:00+07:00');
-  if (use < today) throw new Error('วันที่ยืมต้องไม่ใช่วันที่ผ่านมาแล้ว');
-  if (due < use) throw new Error('วันที่คืนต้องไม่ก่อนวันที่ยืม');
-  const days = Math.ceil((due - use) / 86400000);
-  const cfg = cfg_();
-  const maxDays = Number(u.role === 'student' ? cfg.max_loan_days_student : cfg.max_loan_days_teacher) || 3;
-  if (days > maxDays) throw new Error('ยืมได้สูงสุด ' + maxDays + ' วัน');
+// ---------- แท็บและตัวกรองหมวดหมู่ ----------
+function tab(t){
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  ['eq','mine','mng'].forEach(x=>$('#t-'+x).classList.toggle('hide',x!==t));
+  $('#cartbar').classList.toggle('hide', t!=='eq' || !Object.keys(S.cart).length);
+  if(t==='mine') run(null,()=>loadLoans('mine'));
+  if(t==='mng') run(null,()=>loadLoans('mng'));
+}
+$('#tabs').onclick = e => { const btn = e.target.closest('button'); if(btn && btn.dataset.t) tab(btn.dataset.t); };
+$('#fs').onchange = () => run(null,()=>loadLoans('mng'));
 
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
-    const eq = tbl_('Equipment');
-    let needApproval = false;
-    d.items.forEach(function (it) {
-      const e = eq.filter(function (x) { return x.asset_id === it.asset_id; })[0];
-      const q = Number(it.qty);
-      if (!e) throw new Error('ไม่พบอุปกรณ์ ' + it.asset_id);
-      if (!(q >= 1)) throw new Error('จำนวนไม่ถูกต้อง: ' + e.name);
-      if (e.status === 'repair' || e.status === 'damaged') throw new Error('อุปกรณ์ไม่พร้อมใช้: ' + e.name);
-      if (Number(e.available_qty) < q) throw new Error('คงเหลือไม่พอ: ' + e.name + ' (เหลือ ' + e.available_qty + ')');
-      const allowed = String(e.allowed_roles || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
-      if (allowed.length && allowed.indexOf(u.role) < 0) throw new Error('คุณไม่มีสิทธิ์ยืม: ' + e.name);
-      if (e.risk_level === 'high' && u.role === 'student' && !isTrue_(u.safety_passed))
-        throw new Error('ต้องผ่านแบบทดสอบความปลอดภัยก่อนยืม: ' + e.name);
-      if (isTrue_(e.requires_approval) || e.risk_level === 'high' || e.type === 'chemical') needApproval = true;
-    });
-    const pending = true; // ทุกใบยืมต้องรอผู้ดูแลอุปกรณ์อนุมัติ
-    const loanId = uid_('LN');
-    add_('Loans', {
-      loan_id: loanId, user_id: u.user_id, group_name: d.group_name || '', class_room: d.class_room || u.class_room,
-      subject: d.subject || '', experiment_name: d.experiment_name || '', purpose: d.purpose || '',
-      teacher_id: d.teacher_id || '', request_date: new Date(), use_date: use, due_date: due,
-      status: pending ? 'pending' : 'approved', extend_count: 0
-    });
-    d.items.forEach(function (it) {
-      add_('LoanItems', { loan_id: loanId, asset_id: it.asset_id, qty: Number(it.qty), qty_returned: 0 });
-    });
-    log_(u, 'createLoan', loanId, d.items);
-    return { loan_id: loanId, status: pending ? 'pending' : 'approved' };
-  } finally { lock.releaseLock(); }
+$('#chips').onclick = e => {
+  const chip = e.target.closest('.chip');
+  if(!chip) return;
+  $('#cat').value = chip.dataset.c;
+  syncChips();
+  renderEq();
+};
+$('#cat').onchange = () => { syncChips(); renderEq(); };
+function syncChips(){
+  const cur = $('#cat').value;
+  document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('active', c.dataset.c===cur));
 }
 
-function listLoans(d, u) {
-  let loans = tbl_('Loans');
-  if (!(d.scope === 'all' && VIEW_ALL.indexOf(u.role) >= 0)) {
-    loans = loans.filter(function (l) { return l.user_id === u.user_id; });
-  }
-  if (d.status) loans = loans.filter(function (l) { return l.status === d.status; });
-  const items = tbl_('LoanItems'), eq = tbl_('Equipment'), users = tbl_('Users');
-  const now = new Date();
-  const nm = function (id) {
-    const x = users.filter(function (y) { return y.user_id === id; })[0];
-    return x ? x.full_name : (id || '');
+// ---------- เพิ่มอุปกรณ์ใหม่ (Lab Staff) ----------
+$('#btn-new-eq').onclick = () => {
+  $('#eq-id').value = '';
+  $('#eq-name').value = '';
+  $('#eq-cat').value = 'เคมี';
+  $('#eq-qty').value = 1;
+  $('#eq-unit').value = 'ชิ้น';
+  $('#eq-risk').value = 'low';
+  $('#eq-app').checked = false;
+  $('#deq').showModal();
+};
+
+$('#saveeq').onclick = e => run(e.target, async()=>{
+  const payload = {
+    asset_id: $('#eq-id').value,
+    name: $('#eq-name').value,
+    category: $('#eq-cat').value,
+    total_qty: Number($('#eq-qty').value),
+    unit: $('#eq-unit').value,
+    risk_level: $('#eq-risk').value,
+    requires_approval: $('#eq-app').checked
   };
-  return loans.sort(function (a, b) { return new Date(b.request_date) - new Date(a.request_date); })
-    .slice(0, 200).map(function (l) {
-      const owner = users.filter(function (x) { return x.user_id === l.user_id; })[0];
-      const status = (l.status === 'borrowed' && new Date(l.due_date) < now) ? 'overdue' : l.status;
-      return {
-        loan_id: l.loan_id, user_id: l.user_id, user_name: owner ? owner.full_name : l.user_id,
-        class_room: l.class_room, subject: l.subject, experiment_name: l.experiment_name,
-        group_name: l.group_name, purpose: l.purpose, request_date: l.request_date, due_date: l.due_date,
-        return_date: l.return_date, status: status, reject_reason: l.reject_reason,
-        use_date: l.use_date, borrow_date: l.borrow_date, approved_at: l.approved_at,
-        approver_name: nm(l.approver_id), issued_name: nm(l.issued_by), received_name: nm(l.received_by),
-        items: items.filter(function (i) { return i.loan_id === l.loan_id; }).map(function (i) {
-          const e = eq.filter(function (x) { return x.asset_id === i.asset_id; })[0];
-          return { asset_id: i.asset_id, name: e ? e.name : i.asset_id, qty: Number(i.qty), condition_in: i.condition_in, photo_out: i.photo_out_url || '', photo_in: i.photo_in_url || '' };
-        })
-      };
-    });
+  const res = await api('addEquipment', payload);
+  $('#deq').close();
+  toast('เพิ่ม "' + res.name + '" เข้าคลังเรียบร้อยแล้ว!');
+  await loadEq();
+});
+
+// ---------- แสดงรายการอุปกรณ์ ----------
+async function loadEq(){ S.eq = await api('listEquipment'); renderEq(); }
+function renderEq(){
+  const q=$('#q').value.trim().toLowerCase(), c=$('#cat').value;
+  const list = S.eq.filter(e=>(!c||e.category===c)&&(!q||(e.name+e.asset_id).toLowerCase().includes(q)));
+  $('#eqlist').innerHTML = list.length ? list.map(e=>{
+    const inCart=S.cart[e.asset_id]||0, left=e.available_qty-inCart;
+    const pct = e.total_qty > 0 ? Math.round((left / e.total_qty) * 100) : 0;
+    const barCls = left === 0 ? 'empty' : (pct <= 30 ? 'low' : '');
+    const cm = CAT_META[e.category] || CAT_META['ทั่วไป'];
+    return `<div class="card eq-card row">
+      <div class="eq-icon ${cm.cls}">${cm.icon}</div>
+      <div class="grow">
+        <div style="font-weight:700;font-size:1.02rem">${esc(e.name)}</div>
+        <div class="mute">${esc(e.asset_id)} · หมวด${esc(e.category)} · คงเหลือ <strong>${left}</strong>/${e.total_qty} ${esc(e.unit)}</div>
+        <div class="stock-bar"><div class="stock-fill ${barCls}" style="width:${pct}%"></div></div>
+        <div class="row" style="gap:6px;margin-top:4px">
+          <span class="tag ${esc(e.risk_level)}">${RISK[e.risk_level]||''}</span>
+          ${e.requires_approval?'<span class="tag req">ต้องขออนุมัติ</span>':''}
+        </div>
+      </div>
+      <button ${left<1?'disabled':''} data-add="${esc(e.asset_id)}">${inCart?'+ เพิ่มอีก ('+inCart+')':'+ เลือกยืม'}</button>
+    </div>`;
+  }).join('') : `<div class="card" style="text-align:center;padding:32px 16px">
+      <div style="font-size:2.4rem;margin-bottom:6px">🔍</div>
+      <strong>ไม่พบอุปกรณ์ที่ตรงกับการค้นหา</strong>
+      <p class="mute" style="margin:4px 0 0">ลองเปลี่ยนคำค้นหา หรือเลือกดูจากหมวดอื่นนะครับ</p>
+    </div>`;
+  updateCartBar();
+}
+$('#q').oninput = renderEq;
+$('#eqlist').onclick = e => { const id=e.target.dataset.add; if(id){ S.cart[id]=(S.cart[id]||0)+1; renderEq(); } };
+function updateCartBar(){
+  const n=Object.values(S.cart).reduce((a,b)=>a+b,0);
+  $('#cartn').textContent = '🧪 เลือกอุปกรณ์ไว้แล้ว ' + n + ' ชิ้น';
+  $('#cartbar').classList.toggle('hide', !n);
 }
 
-function loan_(id) {
-  const l = tbl_('Loans').filter(function (x) { return x.loan_id === id; })[0];
-  if (!l) throw new Error('ไม่พบใบยืม ' + id);
-  return l;
-}
+// ---------- ตะกร้า / ส่งคำขอ ----------
+$('#opencart').onclick = () => {
+  $('#cartitems').innerHTML = Object.keys(S.cart).map(id=>{
+    const e=S.eq.find(x=>x.asset_id===id);
+    return `<div class="row" style="margin-bottom:8px"><span class="grow" style="font-weight:600">${esc(e.name)}</span>
+      <input class="qty" type="number" min="0" max="${e.available_qty}" value="${S.cart[id]}" data-q="${esc(id)}" aria-label="จำนวน ${esc(e.name)}"></div>`;
+  }).join('');
+  const d=new Date(); d.setDate(d.getDate()+1); $('#f-due').value=d.toISOString().slice(0,10);
+  $('#f-due').min=new Date().toISOString().slice(0,10);
+  $('#dcart').showModal();
+};
+$('#cartitems').oninput = e => { const id=e.target.dataset.q; if(id){ const v=Number(e.target.value)||0; v>0 ? S.cart[id]=v : delete S.cart[id]; renderEq(); } };
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$('#sendloan').onclick = e => run(e.target, async()=>{
+  const items=Object.keys(S.cart).map(id=>({asset_id:id,qty:S.cart[id]}));
+  const r = await api('createLoan',{items,due_date:$('#f-due').value,subject:$('#f-sub').value,experiment_name:$('#f-exp').value,group_name:$('#f-grp').value,purpose:$('#f-pur').value});
+  S.cart={}; $('#dcart').close();
+  toast(r.status==='pending'?'ส่งคำขอแล้ว รอครูอนุมัติ':'ส่งคำขอสำเร็จ! มารับอุปกรณ์ที่ห้องวิทย์ได้เลย');
+  await loadEq(); tab('mine');
+});
 
-function approveLoan(d, u) {
-  need_(u, APPROVER);
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
-    const l = loan_(d.loan_id);
-    if (l.status !== 'pending') throw new Error('ใบยืมนี้ไม่ได้อยู่ในสถานะรออนุมัติ');
-    if (l.user_id === u.user_id && u.role !== 'admin') throw new Error('ไม่สามารถอนุมัติใบยืมของตัวเอง');
-    set_('Loans', l._row, {
-      status: d.approve ? 'approved' : 'rejected', approver_id: u.user_id, approved_at: new Date(),
-      reject_reason: d.approve ? '' : (d.reason || '')
-    });
-    log_(u, d.approve ? 'approveLoan' : 'rejectLoan', l.loan_id, { reason: d.reason });
-    return { ok: true };
-  } finally { lock.releaseLock(); }
+// ---------- ใบยืม ----------
+async function loadLoans(kind){
+  const data = kind==='mng' ? {scope:'all',status:$('#fs').value} : {scope:'mine'};
+  const list = await api('listLoans',data);
+  const box = kind==='mng' ? $('#mnglist') : $('#minelist');
+  box.innerHTML = list.length ? list.map(l=>loanCard(l,kind==='mng')).join('') : '<div class="card mute" style="text-align:center;padding:24px">ยังไม่มีรายการใบยืมในหมวดนี้</div>';
+  box._list = list;
 }
-
-function checkoutLoan(d, u) {
-  need_(u, STAFF);
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
-    const l = loan_(d.loan_id);
-    if (l.status !== 'approved') throw new Error('ต้องอนุมัติก่อนส่งมอบ');
-    const items = tbl_('LoanItems').filter(function (i) { return i.loan_id === l.loan_id; });
-    const eq = tbl_('Equipment');
-    if (items.some(function (i) { return !i.photo_out_url; })) throw new Error('ผู้ยืมยังไม่ได้ถ่ายรูปก่อนใช้ครบทุกชิ้น');
-    items.forEach(function (i) {
-      const e = eq.filter(function (x) { return x.asset_id === i.asset_id; })[0];
-      if (!e || Number(e.available_qty) < Number(i.qty)) throw new Error('คงเหลือไม่พอ: ' + (e ? e.name : i.asset_id));
-    });
-    items.forEach(function (i) {
-      const e = eq.filter(function (x) { return x.asset_id === i.asset_id; })[0];
-      const left = Number(e.available_qty) - Number(i.qty);
-      set_('Equipment', e._row, { available_qty: left, status: left === 0 && e.type === 'durable' ? 'borrowed' : e.status });
-      set_('LoanItems', i._row, { condition_out: 'good' });
-    });
-    set_('Loans', l._row, { status: 'borrowed', borrow_date: new Date(), issued_by: u.user_id });
-    log_(u, 'checkoutLoan', l.loan_id);
-    return { ok: true };
-  } finally { lock.releaseLock(); }
-}
-
-function returnLoan(d, u) {
-  need_(u, STAFF);
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
-    const l = loan_(d.loan_id);
-    if (l.status !== 'borrowed' && l.status !== 'overdue') throw new Error('ใบยืมนี้ไม่ได้อยู่ในสถานะกำลังยืม');
-    const cmap = {};
-    (d.items || []).forEach(function (i) { cmap[i.asset_id] = i.condition_in; });
-    const items = tbl_('LoanItems').filter(function (i) { return i.loan_id === l.loan_id; });
-    const eq = tbl_('Equipment');
-    if (items.some(function (i) { return !i.photo_in_url; })) throw new Error('ผู้ยืมยังไม่ได้ถ่ายรูปหลังใช้ครบทุกชิ้น');
-    items.forEach(function (i) {
-      const cond = cmap[i.asset_id] || 'good';
-      const ok = cond === 'good' || cond === 'minor_defect';
-      const e = eq.filter(function (x) { return x.asset_id === i.asset_id; })[0];
-      // ครุภัณฑ์ที่สภาพดีคืนสต็อก / วัสดุสิ้นเปลืองและสารเคมีไม่คืนสต็อก / ชำรุด-สูญหายไม่คืนสต็อก
-      if (e && e.type === 'durable' && ok) {
-        const a = Number(e.available_qty) + Number(i.qty);
-        e.available_qty = a;
-        set_('Equipment', e._row, { available_qty: a, status: 'available' });
-      }
-      set_('LoanItems', i._row, { condition_in: cond, qty_returned: ok ? i.qty : 0 });
-      if (!ok) {
-        add_('Damages', {
-          damage_id: uid_('DM'), loan_id: l.loan_id, asset_id: i.asset_id, qty: i.qty,
-          type: cond, description: d.note || '', responsible_user_id: l.user_id,
-          compensation_type: 'none', parent_notified: 'FALSE', status: 'open',
-          reported_by: u.user_id, reported_at: new Date()
-        });
-      }
-    });
-    set_('Loans', l._row, { status: 'returned', return_date: new Date(), received_by: u.user_id });
-    log_(u, 'returnLoan', l.loan_id, cmap);
-    return { ok: true };
-  } finally { lock.releaseLock(); }
-}
-
-// ---------- รูปถ่ายก่อน/หลังใช้ (เก็บใน Google Drive แบบส่วนตัว) ----------
-function photoFolder_() {
-  const p = PropertiesService.getScriptProperties();
-  const id = p.getProperty('PHOTO_FOLDER');
-  if (id) { try { return DriveApp.getFolderById(id); } catch (e) {} }
-  const f = DriveApp.createFolder('SciLab_Loan_Photos');
-  p.setProperty('PHOTO_FOLDER', f.getId());
-  return f;
-}
-/** รันครั้งเดียวในตัวแก้ไข เพื่อขอสิทธิ์ Drive และสร้างโฟลเดอร์รูป */
-function authorize() { photoFolder_(); }
-
-function uploadPhotos(d, u) {
-  const l = loan_(d.loan_id);
-  if (l.user_id !== u.user_id && STAFF.indexOf(u.role) < 0) throw new Error('อัปโหลดได้เฉพาะเจ้าของใบยืมหรือผู้ดูแลอุปกรณ์');
-  const stage = d.stage === 'in' ? 'in' : 'out';
-  const okStatus = stage === 'out' ? ['approved'] : ['borrowed', 'overdue'];
-  if (okStatus.indexOf(l.status) < 0) {
-    throw new Error(stage === 'out' ? 'ถ่ายรูปก่อนใช้ได้หลังอนุมัติและก่อนรับอุปกรณ์' : 'ถ่ายรูปหลังใช้ได้เมื่ออยู่ระหว่างยืม');
+function loanCard(l,mng){
+  let b='';
+  if(mng){
+    if(l.status==='pending'&&S.canApprove) b=`<button data-a="ok" data-id="${l.loan_id}">✓ อนุมัติ</button><button class="sec" data-a="no" data-id="${l.loan_id}">ไม่อนุมัติ</button>`;
+    if(l.status==='approved'&&S.isStaff) b=`<button data-a="out" data-id="${l.loan_id}">📦 ส่งมอบอุปกรณ์</button>`;
+    if((l.status==='borrowed'||l.status==='overdue')&&S.isStaff) b=`<button data-a="ret" data-id="${l.loan_id}">📋 ตรวจรับคืน</button>`;
   }
-  const items = tbl_('LoanItems').filter(function (i) { return i.loan_id === l.loan_id; });
-  const folder = photoFolder_();
-  (d.photos || []).forEach(function (p) {
-    const it = items.filter(function (i) { return i.asset_id === p.asset_id; })[0];
-    if (!it) return;
-    const m = /^data:image\/jpeg;base64,(.+)$/.exec(p.data || '');
-    if (!m) throw new Error('รูปต้องเป็นไฟล์ JPEG');
-    if (m[1].length > 2500000) throw new Error('ไฟล์รูปใหญ่เกินไป');
-    const blob = Utilities.newBlob(Utilities.base64Decode(m[1]), 'image/jpeg', l.loan_id + '_' + stage + '_' + p.asset_id + '.jpg');
-    const url = folder.createFile(blob).getUrl();
-    set_('LoanItems', it._row, stage === 'out' ? { photo_out_url: url } : { photo_in_url: url });
-  });
-  log_(u, 'uploadPhotos', l.loan_id, { stage: stage, n: (d.photos || []).length });
-  return { ok: true };
+  return `<div class="card loan ${l.status}">
+    <div class="row"><strong class="grow" style="font-size:1.05rem">${esc(l.experiment_name||l.subject||l.loan_id)}</strong><span class="tag">${ST[l.status]||l.status}</span></div>
+    <div class="mute" style="margin:4px 0">${mng?'ผู้ยืม: <strong>'+esc(l.user_name)+'</strong> · ':''}${esc(l.class_room)} · รหัสใบยืม ${esc(l.loan_id)}</div>
+    <div style="background:var(--bg-soft);padding:10px 14px;border-radius:12px;margin:8px 0">${l.items.map(i=>'• '+esc(i.name)+' <strong>×'+i.qty+'</strong>'+(i.condition_in?' <span class="tag">'+COND[i.condition_in]+'</span>':'')).join('<br>')}</div>
+    <div class="mute">📅 ขอยืม ${fdate(l.request_date)} · กำหนดคืน <strong>${fdate(l.due_date)}</strong>${l.return_date?' · คืนจริง '+fdate(l.return_date):''}</div>
+    ${l.reject_reason?`<div class="tag high" style="margin-top:6px">เหตุผลที่ไม่อนุมัติ: ${esc(l.reject_reason)}</div>`:''}
+    ${b?`<div class="row" style="margin-top:12px">${b}</div>`:''}
+  </div>`;
 }
-
-function getPhoto(d, u) {
-  const url = String(d.url || '');
-  const m = /[-\w]{25,}/.exec(url);
-  const it = m && tbl_('LoanItems').filter(function (i) { return i.photo_out_url === url || i.photo_in_url === url; })[0];
-  if (!it) throw new Error('ไม่พบรูป');
-  const l = loan_(it.loan_id);
-  if (l.user_id !== u.user_id && VIEW_ALL.indexOf(u.role) < 0) throw new Error('คุณไม่มีสิทธิ์ดูรูปนี้');
-  const bytes = DriveApp.getFileById(m[0]).getBlob().getBytes();
-  return { data: 'data:image/jpeg;base64,' + Utilities.base64Encode(bytes) };
-}
-
-// ---------- งานรายวัน (Trigger) ----------
-function markOverdue() {
-  const now = new Date(), late = [];
-  tbl_('Loans').forEach(function (l) {
-    if (l.status === 'borrowed' && new Date(l.due_date) < now) {
-      set_('Loans', l._row, { status: 'overdue' });
-      late.push(l);
-    }
-  });
-  const mail = cfg_().notify_email;
-  const all = tbl_('Loans').filter(function (l) { return l.status === 'overdue'; });
-  if (mail && all.length) {
-    const lines = all.map(function (l) {
-      return l.loan_id + ' | ' + l.user_id + ' | ' + l.class_room + ' | กำหนดคืน ' + Utilities.formatDate(new Date(l.due_date), TZ, 'dd/MM/yyyy');
-    });
-    MailApp.sendEmail(mail, 'รายการอุปกรณ์วิทยาศาสตร์ค้างคืน ' + all.length + ' รายการ', lines.join('\n'));
+$('#mnglist').onclick = e => {
+  const a=e.target.dataset.a, id=e.target.dataset.id; if(!a) return;
+  if(a==='ok') run(e.target,async()=>{ await api('approveLoan',{loan_id:id,approve:true}); toast('อนุมัติใบยืมแล้ว'); await loadLoans('mng'); });
+  if(a==='no'){ const reason=prompt('ระบุเหตุผลที่ไม่อนุมัติ'); if(reason===null) return;
+    run(e.target,async()=>{ await api('approveLoan',{loan_id:id,approve:false,reason}); toast('บันทึกว่าไม่อนุมัติแล้ว'); await loadLoans('mng'); await loadEq(); }); }
+  if(a==='out') run(e.target,async()=>{ await api('checkoutLoan',{loan_id:id}); toast('บันทึกการส่งมอบอุปกรณ์แล้ว'); await loadLoans('mng'); await loadEq(); });
+  if(a==='ret'){
+    S.ret=$('#mnglist')._list.find(x=>x.loan_id===id);
+    $('#retitems').innerHTML=S.ret.items.map(i=>`<div class="row" style="margin-bottom:8px"><span class="grow" style="font-weight:600">${esc(i.name)} ×${i.qty}</span>
+      <select style="max-width:170px" data-c="${esc(i.asset_id)}" aria-label="สภาพ ${esc(i.name)}">${Object.keys(COND).map(k=>`<option value="${k}">${COND[k]}</option>`).join('')}</select></div>`).join('');
+    $('#r-note').value=''; $('#dret').showModal();
   }
-}
-/** รันครั้งเดียวเพื่อตั้งเวลา: ตรวจค้างคืนทุกวัน 07:00 */
-function installTriggers() {
-  ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('markOverdue').timeBased().everyDays(1).atHour(7).create();
-}
+};
+$('#doret').onclick = e => run(e.target, async()=>{
+  const items=[...document.querySelectorAll('#retitems select')].map(s=>({asset_id:s.dataset.c,condition_in:s.value}));
+  await api('returnLoan',{loan_id:S.ret.loan_id,items,note:$('#r-note').value});
+  $('#dret').close(); toast('รับคืนอุปกรณ์เรียบร้อยแล้ว'); await loadLoans('mng'); await loadEq();
+});
 
-// ---------- ตั้งค่าผู้ใช้ (รันจากตัวแก้ไข Apps Script เท่านั้น) ----------
-/** เพิ่ม/แก้ผู้ใช้ และตั้ง PIN เช่น saveUser_('t001','ครูสมชาย','','teacher','','4821') */
-function saveUser_(id, name, email, role, room, pin) {
-  const u = tbl_('Users').filter(function (x) { return String(x.user_id) === id; })[0];
-  const data = { user_id: id, full_name: name, email: email, role: role, class_room: room, pin_hash: hash_(pin), status: 'active' };
-  if (u) set_('Users', u._row, data);
-  else { data.safety_passed = 'FALSE'; data.created_at = new Date(); add_('Users', data); }
-}
-/** รันครั้งแรกเพื่อสร้างผู้ดูแลระบบ แล้วเปลี่ยน PIN ทันที */
-function setupFirstAdmin() {
-  saveUser_('admin01', 'ผู้ดูแลระบบ', '', 'admin', '', '1234');
-}
+// ---------- เริ่มต้น ----------
+(function init(){
+  if(API_URL.startsWith('PASTE')){ $('#login').classList.remove('hide'); toast('อย่าลืมวาง URL ของ Web App ในตัวแปร API_URL ก่อนใช้งาน'); return; }
+  const tk=load('tk'), us=load('us');
+  if(tk && us){ try{ S.token=tk; S.user=JSON.parse(us); start(); return; }catch(e){} }
+  showLogin();
+})();
+</script>
+</body>
+</html>
